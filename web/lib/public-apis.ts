@@ -51,6 +51,31 @@ export const PUBLIC_APIS: PublicApiGroup[] = [
     ],
   },
   {
+    name: 'Sync API',
+    description:
+      'For a mirror of the results (fpa-api): poll the manifest, then fetch only the events and players whose hash changed. Only finished events: not a test, not playing, ended before today, with every team in a visible division placed.',
+    endpoints: [
+      {
+        path: '/api/v1/sync/manifest',
+        example: '/api/v1/sync/manifest',
+        description: 'A hash per finished event and one for the players list. A hash changes when anything in that payload changes.',
+        returns: '{ formatVersion, generatedAt, players: { hash, count }, events: { [eventId]: hash } }',
+      },
+      {
+        path: '/api/v1/sync/events?ids={id},{id},…',
+        description: 'Up to 50 finished events, in the order asked. Unknown or unfinished ids are left out; a missing, non-UUID or too long list is a 400.',
+        returns:
+          '{ events: [{ id, name, startDate, endDate, fpaId, postName, divisions: [{ id, name, rounds: [{ number, pools: [{ pool, teams: [{ place, points, playerIds }] }] }] }] }] }. playerIds are the ids as entered, aliases included.',
+      },
+      {
+        path: '/api/v1/sync/players',
+        example: '/api/v1/sync/players',
+        description: 'Every player, hidden ones included, by id. aliasId points to the entry a duplicate belongs to (it may chain).',
+        returns: '{ players: [{ id, firstName, lastName, country, fpaWebsiteId, aliasId, hidden }] }',
+      },
+    ],
+  },
+  {
     name: 'Rankings API',
     description: 'The live ranking (the one the last publish in the Rankings Generator put there), a page at a time.',
     endpoints: [

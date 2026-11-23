@@ -243,6 +243,16 @@ GET_POINTS_MANIFEST: `${base}/getManifest`,
 GET_POINTS_DATA:     `${base}/downloadPointsData/<key>`,
 ```
 
+**Sync API** (for [fpa-api](https://github.com/fluid-movement/fpa-api), which keeps a copy of the results), under `/api/v1/sync/`. It only has *finished* events: not a test, not playing, ended before today, with at least one visible division that has teams in round 1 or later, and every one of those teams placed. Hidden divisions and round 0 never appear.
+
+| Endpoint | Returns |
+|---|---|
+| `manifest` | `{ formatVersion, generatedAt, players: { hash, count }, events: { [eventId]: hash } }`: a hash is the MD5 of that payload's JSON as Postgres builds it, so a client fetches only what changed |
+| `events?ids=<id>,<id>,…` | `{ events: [{ id, name, startDate, endDate, fpaId, postName, divisions: [{ id, name, rounds: [{ number, pools: [{ pool, teams: [{ place, points, playerIds }] }] }] }] }] }` for 1 to 50 ids, in the order asked; unknown or unfinished ids are left out, a bad list is a 400 |
+| `players` | `{ players: [{ id, firstName, lastName, country, fpaWebsiteId, aliasId, hidden }] }`: every player, hidden ones too |
+
+`playerIds` are the ids as entered, so some are aliases: follow `aliasId` (it may chain). The manifest and the payloads are built by the same SQL (`web/lib/sync-api.ts`), so a hash always matches what `events` and `players` return. The full contract is fpa-api's `docs/SYNC_API.md`.
+
 **Rankings API** (existing): `GET /api/v1/rankings?category=ranking-open&page=1&country=` gives the live ranking (the one the last publish put there).
 
 **Rate limits** (one results-page view is about 8 calls, and normal traffic is about 3,000 calls a month): per IP 30 calls per minute, per IP 500 per day, and 10,000 per 30 days for everyone together. All three are settings on the admin Settings page. A refused call is HTTP 429 with `Retry-After`; every answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` for the tightest window. The limits are counted in one query per call.

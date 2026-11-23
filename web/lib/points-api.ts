@@ -77,3 +77,6 @@ export function publicGet<P = Record<string, never>>(name: string, load: (reques
 
 export const notFound = (message: string) =>
   Response.json({ error: message }, { status: 404, headers: { ...CORS, 'Cache-Control': 'public, max-age=60' } });
+
+export const badRequest = (message: string) =>
+  Response.json({ error: message }, { status: 400, headers: { ...CORS, 'Cache-Control': 'public, max-age=60' } });
