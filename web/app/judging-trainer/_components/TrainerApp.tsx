@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCategory } from '@/lib/judging';
+import type { JudgingExample } from '@/lib/judging-examples';
 import { formatElapsed } from '@/lib/head-judge-state';
 import {
   currentRoutine,
@@ -23,6 +24,7 @@ import {
 import { NotesJudgeView } from '@/app/judge/_components/NotesJudge';
 import { PoolResultsView } from '@/app/head-judge/_components/PoolResults';
 import { DebugBar, type TrainerView } from './DebugBar';
+import { DetailedExamples } from './DetailedExamples';
 import { TrainerDescription } from './TrainerDescription';
 import { TrainerStartGuide } from './TrainerStartGuide';
 import { useTrainerJudge, useTrainerStore, type TrainerUpdate } from './useTrainer';
@@ -35,10 +37,18 @@ const BASE_PATH = '/judging-trainer';
 // screen (or the pool's results) is picked. The person plays the head judge and
 // every judge: each judge's routine for each team is started from that judge's
 // cell in the results' Summary table, so every team is judged three times.
-export function TrainerApp() {
+export function TrainerApp({
+  initialExamples,
+  canEditExamples,
+}: {
+  initialExamples: JudgingExample[];
+  canEditExamples: boolean;
+}) {
   const t = useT();
   const { state, loaded, update } = useTrainerStore();
   const [view, setView] = useState<TrainerView>('guide');
+  // Kept here so an edit is still there after switching screens.
+  const [examples, setExamples] = useState(initialExamples);
 
   // The bar's clock, and whether a routine is still running.
   const [now, setNow] = useState(() => Date.now());
@@ -92,6 +102,8 @@ export function TrainerApp() {
         <TrainerStartGuide onView={setView} />
       ) : view === 'description' ? (
         <TrainerDescription />
+      ) : view === 'examples' ? (
+        <DetailedExamples examples={examples} onExamples={setExamples} canEdit={canEditExamples} />
       ) : view === 'results' ? (
         <TrainerResults
           state={state}

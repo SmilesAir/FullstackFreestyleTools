@@ -66,6 +66,9 @@ export function TrainerStartGuideEs({ onView }: { onView: (view: TrainerView) =>
             rutinas se inician desde aquí.
           </li>
           <li>
+            <strong>Ejemplos detallados</strong> tiene videos de para qué sirven los botones de cada juez.
+          </li>
+          <li>
             <strong>Terminar antes</strong> detiene la rutina en curso, para poder ingresar el puntaje enseguida.
           </li>
           <li>El texto de al lado muestra qué equipo y qué juez están jugando, y el tiempo de la rutina.</li>
@@ -82,6 +85,12 @@ export function TrainerStartGuideEs({ onView }: { onView: (view: TrainerView) =>
           explica el sistema de jueceo: las notas de cada categoría, lo que vale cada nota, cómo se calculan el gráfico y
           la base, y cómo se deciden los resultados y los lugares. También puedes hacer preguntas en el chat (el botón de
           la esquina inferior derecha).
+        </p>
+        <p>
+          <button type="button" onClick={() => onView('examples')} className={link}>
+            Ejemplos detallados
+          </button>{' '}
+          muestra videos para cada juez, con una explicación de cada uno.
         </p>
       </section>
     </main>

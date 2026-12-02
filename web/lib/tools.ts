@@ -3,11 +3,16 @@ import { PERMISSIONS, type PermissionKey } from './permissions';
 
 // Each tool's name and description are in the dictionaries (lib/i18n/*/tools.ts), under
 // the tool's key.
-export type ToolKey = PermissionKey | 'permissions' | 'settings' | 'backups' | 'public_api' | 'profile' | 'activity' | 'judging_trainer' | 'wiki';
+// Every permission but the ones that add to another tool instead of opening one of
+// their own (Judge Trainer Editor: editing the Judging Trainer's examples). Those are
+// named in the dictionaries too, for the Permissions Editor.
+type ToolPermissionKey = Exclude<PermissionKey, 'judge_trainer_editor'>;
+
+export type ToolKey = ToolPermissionKey | 'permissions' | 'settings' | 'backups' | 'public_api' | 'profile' | 'activity' | 'judging_trainer' | 'wiki';
 type ToolInfo = { key: ToolKey; href: string };
 
-// TypeScript enforces an entry here for every key in PERMISSIONS.
-const TOOL_HREF: Record<PermissionKey, string> = {
+// TypeScript enforces an entry here for every permission that opens a tool.
+const TOOL_HREF: Record<ToolPermissionKey, string> = {
   player_editor: '/players',
   data_bridge: '/data-bridge',
   event_creator: '/events',
@@ -20,7 +25,9 @@ const TOOL_HREF: Record<PermissionKey, string> = {
   event_registration: '/event-registration',
 };
 
-export const FLAGGED_TOOLS: ToolInfo[] = PERMISSIONS.map((p) => ({ key: p.key, href: TOOL_HREF[p.key] }));
+export const FLAGGED_TOOLS: ToolInfo[] = PERMISSIONS.flatMap((p) =>
+  p.key === 'judge_trainer_editor' ? [] : [{ key: p.key, href: TOOL_HREF[p.key] }]
+);
 
 // Not permission-flag-gated (the Permissions Editor is intentionally
 // admin-only, not assignable via a group) — shown only when access.isAdmin.

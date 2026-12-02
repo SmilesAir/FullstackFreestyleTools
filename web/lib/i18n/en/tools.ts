@@ -48,6 +48,11 @@ export const tools = {
     description:
       "Build an event's sign-up form (custom questions, each mandatory or optional), get the code to embed it on the tournament's website, see everyone who registered, and mark who has paid.",
   },
+  // A permission only (no tool of its own): see lib/tools.ts.
+  judge_trainer_editor: {
+    label: 'Judge Trainer Editor',
+    description: "Add, edit, reorder and delete the Judging Trainer's Detailed Examples.",
+  },
   permissions: {
     label: 'Permissions Editor',
     description: 'Create user accounts, toggle admin access, and manage permission groups.',

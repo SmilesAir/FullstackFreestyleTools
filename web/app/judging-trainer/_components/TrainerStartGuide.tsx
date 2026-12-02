@@ -72,6 +72,9 @@ export function TrainerStartGuide({ onView }: { onView: (view: TrainerView) => v
             here.
           </li>
           <li>
+            <strong>Detailed Examples</strong> has videos of what each judge&apos;s buttons are for.
+          </li>
+          <li>
             <strong>End early</strong> stops the running routine, so the score can be entered straight away.
           </li>
           <li>The text beside them shows which team and judge are playing, and the routine&apos;s time.</li>
@@ -90,6 +93,12 @@ export function TrainerStartGuide({ onView }: { onView: (view: TrainerView) => v
           explains the judging system: the notes in each category, what each note is worth, how the graph and the
           baseline are worked out, and how results and places are decided. You can also ask questions in the chat
           (the button in the bottom-right corner).
+        </p>
+        <p>
+          <button type="button" onClick={() => onView('examples')} className={link}>
+            Detailed Examples
+          </button>{' '}
+          shows videos for each judge, with an explanation of each one.
         </p>
       </section>
     </main>

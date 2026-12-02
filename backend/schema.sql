@@ -658,6 +658,24 @@ ALTER TABLE registration_forms ADD COLUMN IF NOT EXISTS payment jsonb NOT NULL D
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS package_id text;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS package_name text NOT NULL DEFAULT '';
 
+-- The Judging Trainer's Detailed Examples: YouTube videos of what each judge's buttons
+-- mean. section: a note type (lib/judging.ts), or 'difficulty' for the Difficulty judge's
+-- one section (EXAMPLE_SECTIONS in web/lib/judging-examples.ts).
+CREATE TABLE IF NOT EXISTS judging_examples (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  section           text NOT NULL,
+  youtube_id        text NOT NULL,
+  start_seconds     integer NOT NULL DEFAULT 0,
+  short_description text NOT NULL,
+  description       text NOT NULL DEFAULT '',
+  sort_order        integer NOT NULL DEFAULT 0,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_judging_examples_section ON judging_examples(section, sort_order);
+-- Where the clip stops playing (null = the video's end).
+ALTER TABLE judging_examples ADD COLUMN IF NOT EXISTS end_seconds integer;
+
 -- The embed's sign-in hand-off (web/lib/registration-queries.ts): the embed makes a random
 -- code and opens /register/<form>/connect?n=<code>; once the player has signed in there and
 -- pressed Continue, a row here names their account, and the embed collects it as a token.

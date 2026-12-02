@@ -177,6 +177,21 @@ One row per player per rankings
 | player_id     | uuid    | Foreign key to players                                          |
 | points      | numeric | Points earned from this result         |
 
+**Judging examples table** (the Judging Trainer's Detailed Examples)
+
+| Field             | Type    | Description                                                       |
+| ----------------- | ------- | ----------------------------------------------------------------- |
+| id                | uuid    | Random GUID, primary key                                          |
+| section           | text    | The note type (button) it is an example of, or `difficulty`       |
+| youtube_id        | text    | The YouTube video                                                 |
+| start_seconds     | integer | Where the video starts                                            |
+| end_seconds       | integer, nullable | Where it stops (null = the video's end)                 |
+| short_description | text    | Beside the thumbnail in the list, and the heading under the video |
+| description       | text    | The text under the video                                          |
+| sort_order        | integer | Its place within the section                                      |
+| created_at        | timestamp | When it was added                                               |
+| updated_at        | timestamp | When it was last edited                                         |
+
 **Registration forms table** (Event Registration: an event's sign-up form, embedded on the tournament's own site. Kept apart from rosters: registering adds nobody to a division or team)
 
 | Field      | Type        | Description                                                  |
@@ -289,6 +304,10 @@ A team's results combine every run of its routine in the pool that wasn't cancel
 
 **Announcer** (`/a/<code>`, no sign-in) is a read-only page for the announcer: the pool on stage with its teams in play order, the team that's up (and the one up next) and the routine timer. It is unlisted: the Head Judge's **Copy announcer link** (beside the event's name) hands out the event's link, an 8-character code kept in `events.announcer_code` (always made on Neon, and copied to the laptop in local mode, so it resolves on either). It shows every division the Head Judge sees, hidden ones too, and polls `/api/announcer/state` as often as the Head Judge's screen. **Print team lists** prints the chosen pools (the one on stage ticked to start), each on its own page with a box for handwritten notes under every team, up to 8 teams to a page.
 
+### Judging Trainer examples
+
+The **Judging Trainer** (`/judging-trainer`, any signed-in account) has a **Detailed Examples** tab: YouTube videos per judge, a section for each Execution and Artistic Impression button and one for Difficulty, each with a short description and a text under the video. The `judge_trainer_editor` permission (*Judge Trainer Editor*, or admin) shows the tools to add, edit, reorder and delete them in place; it opens no tool of its own, so it has no Control Panel card. A link with a time (`t=1m30s`) starts the video there, and **End of clip** (a link to the same video at the end moment, or a time like `26:34`) stops it, so part of a longer video can be shown. The clip is only the embedded player's start and end; nothing is copied. Editing needs the server on Postgres (Neon). The table is made by re-running `backend/schema.sql` (`npm run remote:setup`).
+
 ### Pool Review
 
 **Pool Review** (`/pool-review`, read-only) is for directors and the committee to check pools before they're played: every pool that has teams and isn't published yet (`pools.results_published` off), by division and round in playing order, with its teams in play order and its judges by category. It covers events that aren't hidden and haven't ended (`end_date` today or later), playing or not. Access is automatic, from the signed-in user's linked player (or one of its aliases): a division's directors (`divisions.director_player_ids`) see that division, and an event's committee (`events.committee_player_ids`) sees all its divisions; the Control Panel shows the tool to them without any permission group. The `pool_review` permission (and admin) sees every division of every covered event. Access is worked out in `web/lib/pool-review-queries.ts` (`getPoolReviewScope`).
@@ -393,7 +412,7 @@ freestylejudge.com is this app (on Vercel). The old FPA Judging System is still 
 
 The redirects are in `web/next.config.ts`. The old app's page (`index.html` and its one `bundle.js`) is copied into `web/public/old`, patched to run at `/old`: its router gets a `/old` basename, and its permalinks and "new Admin Wizard" link point under `/old`. It still calls its own APIs at their AWS addresses, so it's the same live system. `node scripts/fetch-legacy-site.mjs` (in `web/`) downloads the copy again and patches it. It stops without writing anything if a patch no longer matches exactly once. Rerun it only if the old app is ever redeployed.
 
-**History**: until November 2026 the old system kept `/`. Vercel passed its requests through to its CloudFront distribution (`https://dgtjhs1oj3tvk.cloudfront.net`, set as `LEGACY_SITE_ORIGIN`), and this app's home page was at `/new`. DNS (Route 53) points the domain at Vercel: the apex A record is Vercel's address and `www` is a CNAME to `cname.vercel-dns.com`. `AUTH_URL=https://freestylejudge.com` is set, and the Google and Discord OAuth clients have `https://freestylejudge.com/api/auth/callback/…` redirect URLs. The DNS rollback, if it's ever needed: put back the four alias records (A and AAAA for `freestylejudge.com` and `www.freestylejudge.com`) pointing at `d5rsjgoyn07f8.cloudfront.net`. (That target is the `completejudging` distribution, but CloudFront routes by name, so it reaches the old site's own distribution `E2ZYDVHUHB7W9Z`.)
+**History**: until November 2026 the old system kept `/`. Vercel passed its requests through to its CloudFront distribution (`https://dgtjhs1oj3tvk.cloudfront.net`, set as `LEGACY_SITE_ORIGIN`), and this app's home page was at `/new`. DNS (Route 53) points the domain at Vercel: the apex A record is Vercel's address and `www` is a CNAME to `cname.vercel-dns.com`. `AUTH_URL=https://freestylejudge.com` is set, and the Google and Discord OAuth clients have `https://freestylejudge.com/api/auth/callback/…` redirect URLs. In December 2026 the domain names and their ACM certificate were removed from the old site's CloudFront distribution `E2ZYDVHUHB7W9Z`, and the certificate was deleted: it could no longer renew, because `www`'s CNAME to Vercel brings in Vercel's CAA records, which don't allow Amazon. So there's no DNS rollback to CloudFront any more; the distribution is still reachable at `https://dgtjhs1oj3tvk.cloudfront.net`.
 
 **Retiring the old system**: delete `web/public/old`, `web/scripts/fetch-legacy-site.mjs` and the `/old` redirects and rewrites in `web/next.config.ts`, then follow *Handing off the project*, Phase 2.
 

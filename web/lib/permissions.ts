@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   { key: 'rankings_generator', label: 'Rankings Generator' },
   { key: 'results_parser', label: 'Results Parser' },
   { key: 'event_registration', label: 'Event Registration' },
+  { key: 'judge_trainer_editor', label: 'Judge Trainer Editor' },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]['key'];

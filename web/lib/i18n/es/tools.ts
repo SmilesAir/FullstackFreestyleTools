@@ -50,6 +50,10 @@ export const tools: Dictionary['tools'] = {
     description:
       'Crea el formulario de inscripción de un evento (preguntas personalizadas, cada una obligatoria u opcional), obtén el código para insertarlo en el sitio web del torneo, ve a todos los inscritos y marca quién ha pagado.',
   },
+  judge_trainer_editor: {
+    label: 'Editor del entrenador de jueceo',
+    description: 'Agrega, edita, ordena y elimina los Ejemplos detallados del entrenador de jueceo.',
+  },
   permissions: {
     label: 'Editor de permisos',
     description: 'Crea cuentas de usuario, activa o quita el acceso de administrador y gestiona los grupos de permisos.',

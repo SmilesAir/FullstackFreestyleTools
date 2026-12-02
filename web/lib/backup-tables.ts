@@ -32,6 +32,7 @@ export const BACKUP_TABLES = [
   'app_settings',
   'registration_forms',
   'registrations',
+  'judging_examples',
 ] as const;
 
 export type BackupTableName = (typeof BACKUP_TABLES)[number];
@@ -55,4 +56,5 @@ export const TABLES_ADDED_LATER: readonly BackupTableName[] = [
   'registration_forms',
   'registrations',
   'fpa2027_judge_score_history',
+  'judging_examples',
 ];

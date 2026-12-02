@@ -4,9 +4,9 @@ import type { NoteCategory } from '@/lib/judging';
 import { useT } from '@/lib/i18n/client';
 import { ControlPanelLink } from '@/app/_components/ControlPanelLink';
 
-export type TrainerView = 'guide' | NoteCategory | 'results' | 'description';
+export type TrainerView = 'guide' | NoteCategory | 'results' | 'description' | 'examples';
 
-const VIEWS: TrainerView[] = ['guide', 'Diff', 'AI', 'Ex', 'results', 'description'];
+const VIEWS: TrainerView[] = ['guide', 'Diff', 'AI', 'Ex', 'results', 'description', 'examples'];
 
 const button =
   'cursor-pointer rounded border px-2.5 py-1 font-mono text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40';
