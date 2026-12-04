@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCategory } from '@/lib/judging';
 import type { JudgingExample } from '@/lib/judging-examples';
+import { trainerTabUrl } from '@/lib/judging-trainer-tabs';
 import { formatElapsed } from '@/lib/head-judge-state';
 import {
   currentRoutine,
@@ -38,15 +39,23 @@ const BASE_PATH = '/judging-trainer';
 // every judge: each judge's routine for each team is started from that judge's
 // cell in the results' Summary table, so every team is judged three times.
 export function TrainerApp({
+  initialView,
   initialExamples,
   canEditExamples,
 }: {
+  initialView: TrainerView;
   initialExamples: JudgingExample[];
   canEditExamples: boolean;
 }) {
   const t = useT();
   const { state, loaded, update } = useTrainerStore();
-  const [view, setView] = useState<TrainerView>('guide');
+  const [view, setScreen] = useState<TrainerView>(initialView);
+  // Shows a screen and puts it in the address (?tab=), so the address can be sent to
+  // someone to open the same screen.
+  function setView(next: TrainerView) {
+    setScreen(next);
+    window.history.replaceState(null, '', trainerTabUrl(next, window.location.href));
+  }
   // Kept here so an edit is still there after switching screens.
   const [examples, setExamples] = useState(initialExamples);
 

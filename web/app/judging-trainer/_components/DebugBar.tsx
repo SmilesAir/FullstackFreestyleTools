@@ -1,12 +1,10 @@
 'use client';
 
-import type { NoteCategory } from '@/lib/judging';
+import { TRAINER_VIEWS, type TrainerView } from '@/lib/judging-trainer-tabs';
 import { useT } from '@/lib/i18n/client';
 import { ControlPanelLink } from '@/app/_components/ControlPanelLink';
 
-export type TrainerView = 'guide' | NoteCategory | 'results' | 'description' | 'examples';
-
-const VIEWS: TrainerView[] = ['guide', 'Diff', 'AI', 'Ex', 'results', 'description', 'examples'];
+export type { TrainerView };
 
 const button =
   'cursor-pointer rounded border px-2.5 py-1 font-mono text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40';
@@ -40,7 +38,7 @@ export function DebugBar({
       </button>
 
       <div className="flex flex-wrap gap-1" role="group" aria-label={t.trainer.screen}>
-        {VIEWS.map((v) => (
+        {TRAINER_VIEWS.map((v) => (
           <button
             key={v}
             type="button"
