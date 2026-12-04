@@ -14,7 +14,7 @@ dotenv.config({ path: path.join(here, '..', '.env.local'), quiet: true });
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.error('No DATABASE_URL found. Put the Neon connection string in web/.env.local, e.g.');
-  console.error('  DATABASE_URL=postgresql://user:pass@host/neondb?sslmode=require');
+  console.error('  DATABASE_URL=postgresql://user:pass@host/neondb?sslmode=verify-full');
   process.exit(1);
 }
 
