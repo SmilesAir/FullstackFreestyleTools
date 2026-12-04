@@ -6,22 +6,27 @@ import {
   clipRange,
   MAX_DESCRIPTION,
   MAX_SHORT_DESCRIPTION,
+  parseDiffMark,
   parseExampleClip,
+  DIFFICULTY_SECTION,
   type ExampleInput,
 } from '@/lib/judging-examples';
 import { useT } from '@/lib/i18n/client';
+import { DiffMarkInput } from './DiffMark';
 
 const field = 'w-full rounded border border-gray-300 bg-background px-2 py-1.5 text-sm font-normal';
 
 // The boxes for one example, used in place to add one (in the list) and to edit one
-// (under its video). `onSave` saves it and answers what the server said; whoever
+// (under its video), for an example in `section` (Difficulty's also have a mark). `onSave` saves it and answers what the server said; whoever
 // opened the form closes it once saved.
 export function ExampleForm({
+  section,
   initial,
   onSave,
   onCancel,
   onDirty,
 }: {
+  section: string;
   initial: ExampleInput;
   onSave: (input: ExampleInput) => Promise<ExampleResult>;
   onCancel: () => void;
@@ -44,13 +49,17 @@ export function ExampleForm({
       next.link !== initial.link ||
         next.end !== initial.end ||
         next.shortDescription !== initial.shortDescription ||
-        next.description !== initial.description
+        next.description !== initial.description ||
+        next.diffPosition !== initial.diffPosition ||
+        next.diffRating !== initial.diffRating
     );
   }
 
   async function save() {
     if (parsed.error !== null) return setError(t.trainer.examples[parsed.error]);
     if (!input.shortDescription.trim()) return setError(t.trainer.examples.needsShort);
+    const mark = parseDiffMark(section, input.diffPosition, input.diffRating);
+    if (mark.error !== null) return setError(t.trainer.examples[mark.error]);
     setSaving(true);
     setError(null);
     const result: ExampleResult = await onSave(input).catch(() => ({ error: t.trainer.examples.saveFailed }));
@@ -105,6 +114,13 @@ export function ExampleForm({
           className={field}
         />
       </label>
+      {section === DIFFICULTY_SECTION && (
+        <DiffMarkInput
+          position={input.diffPosition}
+          rating={input.diffRating}
+          onChange={(diffPosition, diffRating) => change({ diffPosition, diffRating })}
+        />
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button

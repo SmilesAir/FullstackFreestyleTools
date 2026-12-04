@@ -188,6 +188,8 @@ One row per player per rankings
 | end_seconds       | integer, nullable | Where it stops (null = the video's end)                 |
 | short_description | text    | Beside the thumbnail in the list, and the heading under the video |
 | description       | text    | The text under the video                                          |
+| diff_position     | double, nullable | A Difficulty example's mark: where the move sits on the numberline (0 bottom, 1 top) |
+| diff_rating       | text, nullable   | The mark's completion: `good`, `average` or `bad` (set together with diff_position) |
 | sort_order        | integer | Its place within the section                                      |
 | created_at        | timestamp | When it was added                                               |
 | updated_at        | timestamp | When it was last edited                                         |
@@ -308,7 +310,7 @@ A team's results combine every run of its routine in the pool that wasn't cancel
 
 Each Judging Trainer screen has its own address, so a link can open one: `/judging-trainer?tab=` `diff`, `ai`, `ex`, `results`, `description` or `examples` (none, or anything else, is the Start Guide). Switching screens updates the address.
 
-The **Judging Trainer** (`/judging-trainer`, any signed-in account) has a **Detailed Examples** tab: YouTube videos per judge, a section for each Execution and Artistic Impression button and one for Difficulty, each with a short description and a text under the video. The `judge_trainer_editor` permission (*Judge Trainer Editor*, or admin) shows the tools to add, edit, reorder and delete them in place; it opens no tool of its own, so it has no Control Panel card. A link with a time (`t=1m30s`) starts the video there, and **End of clip** (a link to the same video at the end moment, or a time like `26:34`) stops it, so part of a longer video can be shown. The clip is only the embedded player's start and end; nothing is copied. Editing needs the server on Postgres (Neon). The table is made by re-running `backend/schema.sql` (`npm run remote:setup`).
+The **Judging Trainer** (`/judging-trainer`, any signed-in account) has a **Detailed Examples** tab: YouTube videos per judge, a section for each Execution and Artistic Impression button and one for Difficulty, each with a short description and a text under the video. The `judge_trainer_editor` permission (*Judge Trainer Editor*, or admin) shows the tools to add, edit, reorder and delete them in place; it opens no tool of its own, so it has no Control Panel card. A link with a time (`t=1m30s`) starts the video there, and **End of clip** (a link to the same video at the end moment, or a time like `26:34`) stops it, so part of a longer video can be shown. A Difficulty example can also have a **mark**: tap the Diff Judge's numberline where the move sits and pick its completion (Bad, Average, Good). The list shows it as a chip like the Diff Judge's history, and the video has a large numberline with the mark beside it (under it on a phone). The mark is stored as a position on the line (0 to 1), so it stays put if the line's length changes. The clip is only the embedded player's start and end; nothing is copied. Editing needs the server on Postgres (Neon). The table is made by re-running `backend/schema.sql` (`npm run remote:setup`).
 
 ### Pool Review
 

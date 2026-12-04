@@ -675,6 +675,10 @@ CREATE TABLE IF NOT EXISTS judging_examples (
 CREATE INDEX IF NOT EXISTS idx_judging_examples_section ON judging_examples(section, sort_order);
 -- Where the clip stops playing (null = the video's end).
 ALTER TABLE judging_examples ADD COLUMN IF NOT EXISTS end_seconds integer;
+-- A Difficulty example's mark: where the move sits on the numberline (0 bottom to 1 top)
+-- and its completion ('good', 'average' or 'bad'). Both null = no mark; set together.
+ALTER TABLE judging_examples ADD COLUMN IF NOT EXISTS diff_position double precision;
+ALTER TABLE judging_examples ADD COLUMN IF NOT EXISTS diff_rating text;
 
 -- The embed's sign-in hand-off (web/lib/registration-queries.ts): the embed makes a random
 -- code and opens /register/<form>/connect?n=<code>; once the player has signed in there and

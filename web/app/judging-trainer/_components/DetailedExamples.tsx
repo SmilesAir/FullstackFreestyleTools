@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { NoteCategory } from '@/lib/judging';
+import type { DifficultyRating, NoteCategory } from '@/lib/judging';
 import {
   addExample,
   deleteExample,
@@ -23,12 +23,17 @@ import { MusicEmbed } from '@/app/_components/MusicEmbed';
 import { NOTE_STYLE } from '@/app/judge/_components/noteStyles';
 import { useT } from '@/lib/i18n/client';
 import { categoryLabel, noteFullLabel } from '@/lib/i18n/labels';
+import { DiffMarkChip, DiffMarkPanel } from './DiffMark';
 import { ExampleForm } from './ExampleForm';
 
 const JUDGES: NoteCategory[] = ['Diff', 'AI', 'Ex'];
 
 const small =
   'cursor-pointer rounded border border-gray-300 px-2.5 py-1 text-sm hover:bg-gray-500/10 disabled:cursor-not-allowed disabled:opacity-40';
+
+// Whether an example has a Difficulty mark to show.
+const hasMark = (e: JudgingExample): e is JudgingExample & { diffPosition: number; diffRating: DifficultyRating } =>
+  e.diffPosition !== null && e.diffRating !== null;
 
 // Which form is open: adding to a section, or editing an example.
 type Form = { add: string } | { edit: string } | null;
@@ -173,7 +178,10 @@ export function DetailedExamples({
                             </span>
                           )}
                         </span>
-                        <span className="min-w-0 wrap-anywhere">{e.shortDescription}</span>
+                        <span className="flex min-w-0 flex-col gap-1">
+                          <span className="wrap-anywhere">{e.shortDescription}</span>
+                          {hasMark(e) && <DiffMarkChip position={e.diffPosition} rating={e.diffRating} />}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -182,7 +190,8 @@ export function DetailedExamples({
               {canEdit &&
                 (form !== null && 'add' in form && form.add === section.key ? (
                   <ExampleForm
-                    initial={{ link: '', end: '', shortDescription: '', description: '' }}
+                    section={section.key}
+                    initial={{ link: '', end: '', shortDescription: '', description: '', diffPosition: null, diffRating: null }}
                     onDirty={setDirty}
                     onCancel={() => openForm(null)}
                     onSave={async (input) => saved(await addExample(section.key, input))}
@@ -206,13 +215,26 @@ export function DetailedExamples({
           <p className="text-sm text-gray-600">{text.noneForJudge}</p>
         ) : (
           // The video is never so big that its text is pushed off the screen.
-          <article className="mx-auto flex w-full max-w-[min(64rem,calc(65dvh*16/9))] flex-col gap-3 lg:pb-20">
-            <MusicEmbed
-              key={`${selected.id}:${selected.youtubeId}:${selected.startSeconds}:${selected.endSeconds}`}
-              ref={player}
-              kind="youtube"
-              embedUrl={exampleEmbedUrl(selected)}
-            />
+          <article
+            className={`mx-auto flex w-full flex-col gap-3 lg:pb-20 ${
+              hasMark(selected) ? 'max-w-[min(78rem,calc(65dvh*16/9+14rem))]' : 'max-w-[min(64rem,calc(65dvh*16/9))]'
+            }`}
+          >
+            {/* A Difficulty mark sits beside the video (under it on a phone). */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <MusicEmbed
+                key={`${selected.id}:${selected.youtubeId}:${selected.startSeconds}:${selected.endSeconds}`}
+                ref={player}
+                kind="youtube"
+                embedUrl={exampleEmbedUrl(selected)}
+                className="aspect-video w-full min-w-0 sm:flex-1"
+              />
+              {hasMark(selected) && (
+                <div className="h-72 shrink-0 sm:h-auto sm:w-52">
+                  <DiffMarkPanel position={selected.diffPosition} rating={selected.diffRating} />
+                </div>
+              )}
+            </div>
             {/* YouTube's own play button can carry on past the clip's end. */}
             {selected.endSeconds !== null && (
               <button
@@ -226,11 +248,14 @@ export function DetailedExamples({
             {editing ? (
               <ExampleForm
                 key={selected.id}
+                section={selected.section}
                 initial={{
                   link: exampleLink(selected),
                   end: selected.endSeconds === null ? '' : clipTime(selected.endSeconds),
                   shortDescription: selected.shortDescription,
                   description: selected.description,
+                  diffPosition: selected.diffPosition,
+                  diffRating: selected.diffRating,
                 }}
                 onDirty={setDirty}
                 onCancel={() => openForm(null)}

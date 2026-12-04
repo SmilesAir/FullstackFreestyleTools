@@ -1,7 +1,7 @@
 // The Judging Trainer's Detailed Examples (judging_examples in schema.sql), shared by
 // the browser and the server: YouTube videos showing what each judge's buttons mean.
 
-import { CATEGORY_NOTES, type NoteCategory } from './judging';
+import { CATEGORY_NOTES, isRating, type DifficultyRating, type NoteCategory } from './judging';
 import { parseMusicLink } from './team-music-links';
 
 export type JudgingExample = {
@@ -15,11 +15,23 @@ export type JudgingExample = {
   shortDescription: string;
   // The text under the video.
   description: string;
+  // A Difficulty example's mark: where the move sits on the numberline (0 bottom to 1
+  // top) and how well it was completed. Both null = no mark.
+  diffPosition: number | null;
+  diffRating: DifficultyRating | null;
 };
 
 // What the add and edit forms send. `link` carries the clip's start; `end` is a link to
 // the same video at the clip's end, or a time, or empty.
-export type ExampleInput = { link: string; end: string; shortDescription: string; description: string };
+// The mark is only kept for the Difficulty section.
+export type ExampleInput = {
+  link: string;
+  end: string;
+  shortDescription: string;
+  description: string;
+  diffPosition: number | null;
+  diffRating: DifficultyRating | null;
+};
 
 export const MAX_SHORT_DESCRIPTION = 120;
 export const MAX_DESCRIPTION = 5000;
@@ -75,6 +87,24 @@ export function parseExampleClip(link: string, end: string): { error: ClipError 
     if (endSeconds <= startSeconds) return { error: 'endBeforeStart' };
   }
   return { error: null, clip: { youtubeId: video.youtubeId, startSeconds, endSeconds } };
+}
+
+// Why a mark can't be used (worded in the dictionaries, trainer.examples).
+export type MarkError = 'markNeedsRating' | 'markNeedsPosition';
+
+export type DiffMark = Pick<JudgingExample, 'diffPosition' | 'diffRating'>;
+
+// The mark to save for an example in `section`: none outside Difficulty, else a
+// position (0 to 1, to a thousandth) with its rating, or neither.
+export function parseDiffMark(section: string, position: unknown, rating: unknown): { error: MarkError } | { error: null; mark: DiffMark } {
+  const none = { error: null, mark: { diffPosition: null, diffRating: null } } as const;
+  if (section !== DIFFICULTY_SECTION) return none;
+  const placed = typeof position === 'number' && Number.isFinite(position);
+  const rated = isRating(rating);
+  if (!placed && !rated) return none;
+  if (!rated) return { error: 'markNeedsRating' };
+  if (!placed) return { error: 'markNeedsPosition' };
+  return { error: null, mark: { diffPosition: Math.round(Math.min(1, Math.max(0, position)) * 1000) / 1000, diffRating: rating } };
 }
 
 // 1579 as "26:19", 3723 as "1:02:03".

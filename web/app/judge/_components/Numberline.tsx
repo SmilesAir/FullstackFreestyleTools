@@ -23,20 +23,24 @@ const MINORS = Array.from({ length: 50 }, (_, i) => i / 50).filter((p) => Math.r
 // that move's position. `marker` is the picked position, if any, and `popup`
 // (the rating buttons) is shown right beside it, under the marker or above it
 // when the marker is low on the line, so the eyes don't have to travel. It fills
-// the height it is given.
+// the height it is given. `readOnly` only shows the line and the marker (the Judging
+// Trainer's examples), at full strength and without taps.
 export function Numberline({
   line,
   marker,
   onPick,
   popup,
   disabled = false,
+  readOnly = false,
 }: {
   line: DifficultyLine;
   marker: number | null;
-  onPick: (position: number, tappedAt: number) => void;
+  onPick?: (position: number, tappedAt: number) => void;
   popup?: React.ReactNode;
   disabled?: boolean;
+  readOnly?: boolean;
 }) {
+  const still = disabled || readOnly || !onPick;
   const t = useT();
   const track = useRef<HTMLDivElement>(null);
 
@@ -45,7 +49,7 @@ export function Numberline({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const position = 1 - (clientY - rect.top) / rect.height;
-    onPick(Math.round(Math.min(1, Math.max(0, position)) * 1000) / 1000, Date.now());
+    onPick?.(Math.round(Math.min(1, Math.max(0, position)) * 1000) / 1000, Date.now());
   }
 
   return (
@@ -53,11 +57,11 @@ export function Numberline({
       role="group"
       aria-label={t.judging.numberline}
       onPointerDown={(e) => {
-        if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (still || (e.pointerType === 'mouse' && e.button !== 0)) return;
         pickAt(e.clientY);
       }}
       className={`relative min-h-32 flex-1 touch-manipulation select-none rounded-xl border border-gray-300 ${
-        disabled ? 'opacity-50' : 'cursor-pointer'
+        disabled ? 'opacity-50' : readOnly ? '' : 'cursor-pointer'
       }`}
     >
       <div ref={track} className="absolute inset-x-0" style={{ top: PAD, bottom: PAD }}>
@@ -92,9 +96,9 @@ export function Numberline({
           <div
             key={`${move.name}:${i}`}
             onPointerDown={(e) => {
-              if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+              if (still || (e.pointerType === 'mouse' && e.button !== 0)) return;
               e.stopPropagation();
-              onPick(move.position, Date.now());
+              onPick?.(move.position, Date.now());
             }}
             className="absolute left-1/2 max-w-[80%] -translate-x-1/2 -translate-y-1/2 truncate rounded-full border border-gray-400 bg-background/90 px-4 py-1.5 text-base font-semibold"
             style={{ top: `${(1 - move.position) * 100}%` }}

@@ -69,7 +69,7 @@ The dark bar at the top:
 - Start Guide: the page the trainer opens on, explaining how to use it.
 - Diff Judge, AI Judge, Ex Judge: switch to that judge's real screen. Switching is free at any time.
 - FPA2027 Description: a summary of the judging system and how the app scores it.
-- Detailed Examples: YouTube videos (often a short clip of a longer one, with a Replay clip button), each with an explanation. Choose a judge, then a video from the list: Execution and Artistic Impression have a section per button, Difficulty one section for all its moves and ratings. People with the Judge Trainer Editor permission add, edit, reorder and delete examples there.
+- Detailed Examples: YouTube videos (often a short clip of a longer one, with a Replay clip button), each with an explanation. Choose a judge, then a video from the list: Execution and Artistic Impression have a section per button, Difficulty one section for all its moves and ratings. A Difficulty example can show a mark: where the move sits on the numberline and its completion (Good, Average or Bad), as a chip in the list and a large numberline beside the video. People with the Judge Trainer Editor permission add, edit, reorder and delete examples there.
 - Results: the pool's full results, as the head judge sees them. This is where routines are started.
 - End early: stops the running routine now, so its judge's Enter Score comes up straight away instead of after the full 3:00.
 - The text beside them shows which team and judge are playing and the routine's time.

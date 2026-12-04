@@ -10,6 +10,7 @@ import {
   isExampleSection,
   MAX_DESCRIPTION,
   MAX_SHORT_DESCRIPTION,
+  parseDiffMark,
   parseExampleClip,
   type ExampleInput,
   type JudgingExample,
@@ -39,7 +40,8 @@ async function edit(change: () => Promise<{ error: string | null; id?: string }>
 
 type Cleaned = { error: string } | { error: null; values: (string | number | null)[] };
 
-async function clean(input: ExampleInput): Promise<Cleaned> {
+// The values to save, in the order the INSERT and UPDATE below list them.
+async function clean(section: string, input: ExampleInput): Promise<Cleaned> {
   const t = (await getT()).trainer.examples;
   const parsed = parseExampleClip(String(input?.link ?? ''), String(input?.end ?? ''));
   if (parsed.error !== null) return { error: t[parsed.error] };
@@ -49,18 +51,21 @@ async function clean(input: ExampleInput): Promise<Cleaned> {
   if (shortDescription.length > MAX_SHORT_DESCRIPTION) return { error: t.shortMax(MAX_SHORT_DESCRIPTION) };
   const description = String(input.description ?? '').trim();
   if (description.length > MAX_DESCRIPTION) return { error: t.longMax(MAX_DESCRIPTION) };
-  return { error: null, values: [youtubeId, startSeconds, endSeconds, shortDescription, description] };
+  const mark = parseDiffMark(section, input.diffPosition, input.diffRating);
+  if (mark.error !== null) return { error: t[mark.error] };
+  const { diffPosition, diffRating } = mark.mark;
+  return { error: null, values: [youtubeId, startSeconds, endSeconds, shortDescription, description, diffPosition, diffRating] };
 }
 
 // Adds an example at the end of its section.
 export async function addExample(section: string, input: ExampleInput): Promise<ExampleResult> {
   return edit(async () => {
     if (!isExampleSection(section)) return { error: (await getT()).errors.invalidRequest };
-    const cleaned = await clean(input);
+    const cleaned = await clean(section, input);
     if (cleaned.error !== null) return cleaned;
     const { rows } = await pool.query<{ id: string }>(
-      `INSERT INTO judging_examples (section, youtube_id, start_seconds, end_seconds, short_description, description, sort_order)
-       SELECT $1::text, $2::text, $3::int, $4::int, $5::text, $6::text, COALESCE(MAX(sort_order), 0) + 1
+      `INSERT INTO judging_examples (section, youtube_id, start_seconds, end_seconds, short_description, description, diff_position, diff_rating, sort_order)
+       SELECT $1::text, $2::text, $3::int, $4::int, $5::text, $6::text, $7::float8, $8::text, COALESCE(MAX(sort_order), 0) + 1
        FROM judging_examples WHERE section = $1::text
        RETURNING id`,
       [section, ...cleaned.values]
@@ -72,11 +77,14 @@ export async function addExample(section: string, input: ExampleInput): Promise<
 export async function updateExample(id: string, input: ExampleInput): Promise<ExampleResult> {
   return edit(async () => {
     if (!isUuid(id)) return { error: (await getT()).errors.invalidRequest };
-    const cleaned = await clean(input);
+    const { rows } = await pool.query<{ section: string }>('SELECT section FROM judging_examples WHERE id = $1', [id]);
+    if (!rows[0]) return { error: (await getT()).errors.notFound };
+    const cleaned = await clean(rows[0].section, input);
     if (cleaned.error !== null) return cleaned;
     const result = await pool.query(
       `UPDATE judging_examples
-       SET youtube_id = $2, start_seconds = $3, end_seconds = $4, short_description = $5, description = $6, updated_at = now()
+       SET youtube_id = $2, start_seconds = $3, end_seconds = $4, short_description = $5, description = $6,
+           diff_position = $7, diff_rating = $8, updated_at = now()
        WHERE id = $1`,
       [id, ...cleaned.values]
     );
