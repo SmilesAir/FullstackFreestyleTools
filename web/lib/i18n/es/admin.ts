@@ -71,6 +71,7 @@ export const admin: Dictionary['admin'] = {
   adminAccess: 'Administrador (acceso a todo)',
   users: 'Usuarios',
   searchUsers: 'Buscar usuarios por correo o nombre de Discord…',
+  userCreated: (date) => `Creado el ${date}`,
   noUsersMatch: (search) => `Ningún usuario coincide con “${search}”.`,
 
   currentlySet: 'Configurado: déjalo vacío para conservarlo',

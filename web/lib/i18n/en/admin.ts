@@ -73,6 +73,7 @@ export const admin = {
   adminAccess: 'Admin (access to everything)',
   users: 'Users',
   searchUsers: 'Search users by email or Discord username…',
+  userCreated: (date: string) => `Created ${date}`,
   noUsersMatch: (search: string) => `No users match “${search}”.`,
 
   // Settings

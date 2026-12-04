@@ -35,3 +35,8 @@ export function formatTime(locale: Locale, when: string | number | Date): string
 export function formatNumber(locale: Locale, n: number, options?: Intl.NumberFormatOptions): string {
   return n.toLocaleString(INTL_LOCALE[locale], options);
 }
+
+// The calendar day of a moment (a timestamp), in the viewer's time zone.
+export function formatDate(locale: Locale, when: string | number | Date): string {
+  return new Date(when).toLocaleDateString(INTL_LOCALE[locale], { month: 'short', day: 'numeric', year: 'numeric' });
+}

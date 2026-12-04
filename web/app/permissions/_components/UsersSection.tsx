@@ -5,7 +5,8 @@ import type { PermissionGroup, UserAccess } from '@/lib/permissions-queries';
 import { createUser, setUserAccess, type ActionState } from '@/lib/permissions-actions';
 import { isPlaceholderEmail } from '@/lib/oauth-placeholder';
 import { useRefreshOnSuccess } from '../../_components/useRefreshOnSuccess';
-import { useT } from '@/lib/i18n/client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { formatDate } from '@/lib/i18n/format';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 // What to show for this account: its email, unless that's the placeholder synthesized for
@@ -59,13 +60,17 @@ function NewUserForm() {
 
 function UserRow({ user, groups }: { user: UserAccess; groups: PermissionGroup[] }) {
   const t = useT();
+  const locale = useLocale();
   const boundUpdate = (prevState: ActionState, formData: FormData) => setUserAccess(user.id, prevState, formData);
   const [state, formAction, pending] = useActionState(boundUpdate, { error: null });
   useRefreshOnSuccess(state.error, pending);
 
   return (
     <form action={formAction} className="flex flex-col gap-2 rounded border border-gray-300 p-3">
-      <div className="font-medium">{userLabel(t, user)}</div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="font-medium">{userLabel(t, user)}</div>
+        <div className="text-xs text-gray-500">{t.admin.userCreated(formatDate(locale, user.created_at))}</div>
+      </div>
 
       <label className="flex items-center gap-1 text-sm">
         <input type="checkbox" name="is_admin" defaultChecked={user.is_admin} />

@@ -35,7 +35,7 @@ export async function listUsers(): Promise<UserAccess[]> {
      FROM users u
      LEFT JOIN user_permission_groups upg ON upg.user_id = u.id
      GROUP BY u.id, u.email, u.discord_username, u.is_admin, u.created_at
-     ORDER BY u.email`
+     ORDER BY u.created_at DESC, u.email`
   );
   return result.rows;
 }
