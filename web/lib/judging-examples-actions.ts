@@ -121,3 +121,25 @@ export async function moveExample(id: string, by: -1 | 1): Promise<ExampleResult
     return { error: null };
   });
 }
+
+// Puts a section's examples in the order given (dragged in the list). Ids that aren't in
+// the section are ignored; any of the section's examples left out (one another editor
+// has just added, say) keep their order after the ones given.
+export async function reorderExamples(section: string, ids: string[]): Promise<ExampleResult> {
+  return edit(async () => {
+    if (!isExampleSection(section) || !Array.isArray(ids) || ids.length > 1000 || !ids.every(isUuid))
+      return { error: (await getT()).errors.invalidRequest };
+    await pool.query(
+      `WITH given AS (
+         SELECT g.id, g.n FROM unnest($2::uuid[]) WITH ORDINALITY AS g(id, n)
+       ), placed AS (
+         SELECT e.id, row_number() OVER (ORDER BY g.n NULLS LAST, e.sort_order, e.created_at, e.id) AS n
+         FROM judging_examples e LEFT JOIN given g ON g.id = e.id
+         WHERE e.section = $1::text
+       )
+       UPDATE judging_examples e SET sort_order = p.n FROM placed p WHERE e.id = p.id`,
+      [section, ids]
+    );
+    return { error: null };
+  });
+}

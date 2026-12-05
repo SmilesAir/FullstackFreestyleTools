@@ -47,6 +47,7 @@ export const trainer: Dictionary['trainer'] = {
     long: 'Texto debajo del video',
     moveUp: 'Subir',
     moveDown: 'Bajar',
+    dragHandle: (name) => `Reordenar «${name}»: arrastra, o usa las flechas arriba y abajo`,
     deleteConfirm: (name) => `¿Eliminar el ejemplo "${name}"?`,
     discardConfirm: '¿Descartar lo que escribiste?',
     badLink: 'Pega un enlace a un video de YouTube.',

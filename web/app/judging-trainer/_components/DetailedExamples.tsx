@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DifficultyRating, NoteCategory } from '@/lib/judging';
 import {
   addExample,
   deleteExample,
   moveExample,
+  reorderExamples,
   updateExample,
   type ExampleResult,
 } from '@/lib/judging-examples-actions';
@@ -35,6 +36,16 @@ const small =
 const hasMark = (e: JudgingExample): e is JudgingExample & { diffPosition: number; diffRating: DifficultyRating } =>
   e.diffPosition !== null && e.diffRating !== null;
 
+// An example being dragged in the list, and its section's order so far.
+type Drag = { section: string; id: string; order: string[] };
+
+// A section's examples in `order` (ids), when one is being dragged.
+function inOrder(items: JudgingExample[], order: string[] | null): JudgingExample[] {
+  if (!order) return items;
+  const place = new Map(order.map((id, i) => [id, i]));
+  return [...items].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
+}
+
 // Which form is open: adding to a section, or editing an example.
 type Form = { add: string } | { edit: string } | null;
 
@@ -58,12 +69,19 @@ export function DetailedExamples({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const player = useRef<HTMLIFrameElement>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  // The list's rows (to find where a dragged one is dropped) and its scrolling box.
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  const scroller = useRef<HTMLDivElement>(null);
 
   const sections = EXAMPLE_SECTIONS[judge].map((key) => ({
     key,
     title: key === DIFFICULTY_SECTION ? categoryLabel(t, 'Diff') : noteFullLabel(t, key),
     style: NOTE_STYLE[key] ?? 'bg-slate-700 text-white',
-    items: examples.filter((e) => e.section === key),
+    items: inOrder(
+      examples.filter((e) => e.section === key),
+      drag?.section === key ? drag.order : null
+    ),
   }));
   const listed = sections.flatMap((s) => s.items);
   // Nothing chosen (or the chosen one is another judge's, or gone): the first.
@@ -87,6 +105,66 @@ export function DetailedExamples({
       new URL(frame.src).origin
     );
   }
+
+  // The row moves to wherever the pointer is among the others. Near the top or bottom of
+  // the list, the list scrolls.
+  function dragMove(clientY: number) {
+    if (!drag) return;
+    const others = drag.order.filter((id) => id !== drag.id);
+    const before = others.filter((id) => {
+      const r = rows.current.get(id)?.getBoundingClientRect();
+      return r !== undefined && r.top + r.height / 2 < clientY;
+    }).length;
+    const order = [...others.slice(0, before), drag.id, ...others.slice(before)];
+    if (order.join() !== drag.order.join()) setDrag({ ...drag, order });
+    const box = scroller.current?.getBoundingClientRect();
+    if (box && scroller.current!.scrollHeight > scroller.current!.clientHeight) {
+      if (clientY < box.top + 40) scroller.current!.scrollBy({ top: -12 });
+      else if (clientY > box.bottom - 40) scroller.current!.scrollBy({ top: 12 });
+    }
+  }
+
+  // Dropping saves the new order straight away, and puts the old one back if it fails.
+  async function dragEnd() {
+    if (!drag) return;
+    const { section, order } = drag;
+    setDrag(null);
+    const before = examples.filter((e) => e.section === section).map((e) => e.id);
+    if (order.join() === before.join()) return;
+    const others = examples.filter((e) => e.section !== section);
+    onExamples([...others, ...inOrder(examples.filter((e) => e.section === section), order)]);
+    setBusy(true);
+    setError(null);
+    const result: ExampleResult = await reorderExamples(section, order).catch(() => ({ error: text.saveFailed }));
+    if (result.error === null) onExamples(result.examples);
+    else {
+      onExamples(examples);
+      setError(result.error);
+    }
+    setBusy(false);
+  }
+
+  // While dragging, the whole window follows the pointer: the row being moved is moved in
+  // the page too, which would lose a pointer held by its handle.
+  const dragging = drag !== null;
+  const latest = useRef({ dragMove, dragEnd });
+  useEffect(() => {
+    latest.current = { dragMove, dragEnd };
+  });
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (ev: PointerEvent) => latest.current.dragMove(ev.clientY);
+    const up = () => void latest.current.dragEnd();
+    const cancel = () => setDrag(null);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
+  }, [dragging]);
 
   // Opens or closes a form; false if the person keeps what they were typing.
   function openForm(next: Form): boolean {
@@ -141,7 +219,7 @@ export function DetailedExamples({
           ))}
         </div>
 
-        <div className="flex flex-col gap-5 pb-20 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
+        <div ref={scroller} className="flex flex-col gap-5 pb-20 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
           {sections.map((section) => (
             <section key={section.key} className="flex flex-col gap-2">
               <h2 className={`rounded px-3 py-1.5 text-sm font-bold ${section.style}`}>{section.title}</h2>
@@ -150,14 +228,54 @@ export function DetailedExamples({
               ) : (
                 <ul className="flex flex-col gap-1">
                   {section.items.map((e) => (
-                    <li key={e.id}>
+                    <li
+                      key={e.id}
+                      ref={(el) => {
+                        if (el) rows.current.set(e.id, el);
+                        else rows.current.delete(e.id);
+                      }}
+                      className={`flex items-stretch gap-1 rounded ${
+                        drag?.id === e.id ? 'relative z-10 bg-background shadow-lg ring-2 ring-blue-600' : ''
+                      }`}
+                    >
+                      {canEdit && (
+                        // Editors drag a row by its handle (the rest of the row still opens it).
+                        <button
+                          type="button"
+                          aria-label={text.dragHandle(e.shortDescription)}
+                          title={text.dragHandle(e.shortDescription)}
+                          disabled={busy}
+                          onPointerDown={(ev) => {
+                            if (busy || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+                            ev.preventDefault();
+                            setDrag({ section: section.key, id: e.id, order: section.items.map((i) => i.id) });
+                          }}
+                          onKeyDown={(ev) => {
+                            const by = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
+                            if (by === 0) return;
+                            ev.preventDefault();
+                            setSelectedId(e.id);
+                            void run(() => moveExample(e.id, by));
+                          }}
+                          className={`flex w-6 shrink-0 touch-none items-center justify-center rounded text-gray-400 hover:bg-gray-500/10 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 ${
+                            drag?.id === e.id ? 'cursor-grabbing' : 'cursor-grab'
+                          }`}
+                        >
+                          <svg viewBox="0 0 10 16" className="h-4 w-2.5 fill-current" aria-hidden="true">
+                            {[2, 8, 14].flatMap((y) => [
+                              <circle key={`a${y}`} cx="2.5" cy={y} r="1.5" />,
+                              <circle key={`b${y}`} cx="7.5" cy={y} r="1.5" />,
+                            ])}
+                          </svg>
+                        </button>
+                      )}
                       <button
                         type="button"
                         aria-current={e.id === selected?.id}
                         onClick={() => {
                           if (e.id === selected?.id || openForm(null)) setSelectedId(e.id);
                         }}
-                        className={`flex w-full cursor-pointer items-center gap-3 rounded border p-1.5 text-left text-sm ${
+                        className={`flex w-full min-w-0 cursor-pointer items-center gap-3 rounded border p-1.5 text-left text-sm ${
                           e.id === selected?.id
                             ? 'border-blue-600 bg-blue-600/10'
                             : 'border-transparent hover:bg-gray-500/10'

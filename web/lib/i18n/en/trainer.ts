@@ -48,6 +48,7 @@ export const trainer = {
     long: 'Text under the video',
     moveUp: 'Move up',
     moveDown: 'Move down',
+    dragHandle: (name: string) => `Reorder "${name}": drag, or use the up and down arrow keys`,
     deleteConfirm: (name: string) => `Delete the example "${name}"?`,
     discardConfirm: "Discard what you've typed?",
     badLink: 'Paste a link to a YouTube video.',
