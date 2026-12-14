@@ -91,7 +91,7 @@ async function loadForm(column: 'f.id' | 'f.event_id', value: string): Promise<P
   const r = rows[0];
   if (!r) return null;
   const divisions = await pool.query<{ id: string; name: string }>(
-    'SELECT id, division_name AS name FROM divisions WHERE event_id = $1 ORDER BY division_name',
+    'SELECT id, division_name AS name FROM divisions WHERE event_id = $1 AND is_hidden IS NOT TRUE ORDER BY division_name',
     [r.event_id]
   );
   return {
@@ -125,7 +125,7 @@ export async function getFormOrDraft(eventId: string): Promise<{ form: PublicFor
   const e = rows[0];
   if (!e) return null;
   const divisions = await pool.query<{ id: string; name: string }>(
-    'SELECT id, division_name AS name FROM divisions WHERE event_id = $1 ORDER BY division_name',
+    'SELECT id, division_name AS name FROM divisions WHERE event_id = $1 AND is_hidden IS NOT TRUE ORDER BY division_name',
     [eventId]
   );
   return {
