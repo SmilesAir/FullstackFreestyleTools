@@ -9,6 +9,7 @@ import type { Registration } from '@/lib/registration-queries';
 import {
   currenciesInUse,
   amountFor,
+  formatIban,
   formatMoney,
   packagePrices,
   paymentNote,
@@ -168,6 +169,26 @@ export function MethodCard({ method: m, price, note }: { method: PaymentMethod; 
         </div>
       );
       break;
+    case 'bank_iban':
+      body = (
+        <div className="flex flex-col gap-2">
+          <CopyRow label={tr.iban} shown={formatIban(m.iban)} value={m.iban} />
+          {m.bic && <CopyRow label={tr.bic} value={m.bic} />}
+          <CopyRow label={tr.accountOwner} value={m.holder} />
+          {m.bank && <CopyRow label={tr.bankDetails} value={m.bank} copy={false} />}
+          {amountRow}
+          <CopyRow label={tr.reference} value={note} />
+        </div>
+      );
+      break;
+    case 'cash':
+      body = (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm">{tr.cashOnSite}</p>
+          {amountRow}
+        </div>
+      );
+      break;
     case 'paypal': {
       const link = paypalLink(m, due?.amount ?? null);
       body = (
@@ -216,7 +237,7 @@ function CopyRow({ label, value, shown, strong = false, copy = true }: { label: 
     <div className="grid grid-cols-[7rem_1fr] items-baseline gap-2 text-sm">
       <span className="text-xs text-[var(--muted)]">{label}</span>
       <span className="flex min-w-0 flex-wrap items-baseline gap-2">
-        <span className={`break-all ${strong ? 'text-base font-semibold' : 'font-medium'}`}>{shown ?? value}</span>
+        <span className={`whitespace-pre-line break-all ${strong ? 'text-base font-semibold' : 'font-medium'}`}>{shown ?? value}</span>
         {copy && (
           <button type="button" onClick={doCopy} className="cursor-pointer text-xs text-[var(--muted)] underline hover:text-inherit">
             {copied ? tr.copiedShort : tr.copy}

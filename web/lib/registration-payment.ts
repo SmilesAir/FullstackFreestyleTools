@@ -4,7 +4,7 @@
 // mark registrations paid by hand. Plain data with no server imports, so client
 // components can use it too.
 
-export const METHOD_TYPES = ['venmo', 'revolut', 'bank_co', 'paypal'] as const;
+export const METHOD_TYPES = ['venmo', 'revolut', 'bank_co', 'bank_iban', 'paypal', 'cash'] as const;
 export type MethodType = (typeof METHOD_TYPES)[number];
 
 // Currencies a method can take. Venmo is always USD and a Colombian bank transfer COP.
@@ -23,7 +23,7 @@ export type PaymentMethod = {
   currency: string;
   username: string; // Venmo, Revolut (revtag), PayPal.me
   email: string; // PayPal
-  // Bank transfer (Colombia)
+  // Bank transfer (Colombia); for IBAN, the bank's name and address
   bank: string;
   accountType: 'savings' | 'checking';
   accountNumber: string;
@@ -31,6 +31,9 @@ export type PaymentMethod = {
   idType: string;
   idNumber: string;
   key: string; // Bre-B key, Nequi number…
+  // Bank transfer (IBAN): also uses holder (account owner) and bank (bank name and address)
+  iban: string;
+  bic: string;
   // PayPal: added on top so the whole price reaches the organizers
   feePercent: number;
   feeFixed: number;
@@ -62,7 +65,7 @@ export function newMethod(type: MethodType): PaymentMethod {
   return {
     id: newPaymentId(),
     type,
-    currency: FIXED_CURRENCY[type] ?? 'USD',
+    currency: FIXED_CURRENCY[type] ?? (type === 'bank_iban' ? 'EUR' : 'USD'),
     username: '',
     email: '',
     bank: '',
@@ -72,6 +75,8 @@ export function newMethod(type: MethodType): PaymentMethod {
     idType: 'CC',
     idNumber: '',
     key: '',
+    iban: '',
+    bic: '',
     feePercent: type === 'paypal' ? 5.4 : 0,
     feeFixed: type === 'paypal' ? 0.3 : 0,
     instructions: '',
@@ -85,6 +90,8 @@ const num = (v: unknown, max: number) => {
   return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0;
 };
 // Usernames as typed, without a leading @ or $ (Venmo, Revolut).
+// IBAN and BIC: uppercase, without spaces.
+const compact = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase().slice(0, max) : '');
 const handle = (v: unknown) => text(v).replace(/^[@$]+/, '').replace(/\s+/g, '');
 
 export function cleanPayment(raw: unknown): PaymentSettings {
@@ -113,12 +120,12 @@ export function cleanPayment(raw: unknown): PaymentSettings {
     if (!METHOD_TYPES.includes(type) || types.has(type) || typeof o.id !== 'string' || !ID.test(o.id)) continue;
     types.add(type);
     const base = newMethod(type);
-    const currency = FIXED_CURRENCY[type] ?? (CURRENCIES.includes(o.currency as never) ? (o.currency as string) : 'USD');
+    const currency = FIXED_CURRENCY[type] ?? (CURRENCIES.includes(o.currency as never) ? (o.currency as string) : base.currency);
     methods.push({
       ...base,
       id: o.id,
       currency,
-      username: type === 'bank_co' ? '' : handle(o.username),
+      username: type === 'venmo' || type === 'revolut' || type === 'paypal' ? handle(o.username) : '',
       email: type === 'paypal' ? text(o.email) : '',
       ...(type === 'bank_co' && {
         bank: text(o.bank),
@@ -128,6 +135,12 @@ export function cleanPayment(raw: unknown): PaymentSettings {
         idType: ID_TYPES.includes(o.idType as never) ? (o.idType as string) : 'CC',
         idNumber: text(o.idNumber, 40),
         key: text(o.key),
+      }),
+      ...(type === 'bank_iban' && {
+        iban: compact(o.iban, 34),
+        bic: compact(o.bic, 11),
+        holder: text(o.holder),
+        bank: text(o.bank, 200),
       }),
       feePercent: type === 'paypal' ? num(o.feePercent, 50) : 0,
       feeFixed: type === 'paypal' ? num(o.feeFixed, 1e6) : 0,
@@ -159,7 +172,24 @@ export function methodIncomplete(m: PaymentMethod): boolean {
       return !m.username && !m.email;
     case 'bank_co':
       return !m.bank || !m.accountNumber || !m.holder;
+    case 'bank_iban':
+      return !m.iban || !m.holder;
+    case 'cash':
+      return false;
   }
+}
+
+// An IBAN in groups of four, as banks print it: "CZ50 2010 0000 …".
+export const formatIban = (iban: string) => iban.replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+
+// Whether an IBAN passes its check digits (mod 97), spaces and case ignored.
+export function ibanValid(iban: string): boolean {
+  const s = iban.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+  const digits = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let rest = 0;
+  for (const d of digits) rest = (rest * 10 + Number(d)) % 97;
+  return rest === 1;
 }
 
 // The currencies the methods take, in the order they're listed (USD when there are none).

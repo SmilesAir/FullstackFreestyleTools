@@ -22,6 +22,7 @@ import {
   type TeammateInvite,
 } from './registration';
 import { cleanPayment, methodIncomplete, type PaymentSettings } from './registration-payment';
+import { createPlayerForAccount, linkPlayerToAccount, readNewPlayer } from './player-self-link';
 import {
   claimHandoff,
   getForm,
@@ -238,11 +239,43 @@ export async function searchTeammates(formId: string, token: string | null, quer
   return searchTeammatePlayers(String(query ?? ''), registrant?.playerId ?? null);
 }
 
+// An account with no player gives itself one in the form: picks itself from the players
+// (searchTeammates) or creates its player (see player-self-link.ts). On success, state is
+// the form's state for the account, now with its player.
+export type PlayerSetupResult = { error: string | null; sameName?: string[]; state?: MyRegistrationState };
+
+export async function linkMyPlayer(formId: string, token: string | null, playerId: string, locale?: string): Promise<PlayerSetupResult> {
+  const t = await formText(locale);
+  const userId = isUuid(formId) ? await caller(formId, token) : null;
+  if (!userId) return { error: t.signInToRegister };
+  const outcome = await linkPlayerToAccount(userId, String(playerId ?? ''), true);
+  if (outcome === 'taken') return { error: t.playerTaken };
+  if (outcome === 'notFound') return { error: t.noPlayersFound };
+  // 'alreadyLinked' (linked meanwhile, say on Profile): show the form as it now is.
+  return { error: null, state: await loadMyRegistration(formId, token) };
+}
+
+export async function createMyPlayer(
+  formId: string,
+  token: string | null,
+  player: { first_name?: unknown; last_name?: unknown; country?: unknown },
+  confirmed: boolean,
+  locale?: string
+): Promise<PlayerSetupResult> {
+  const t = await formText(locale);
+  const userId = isUuid(formId) ? await caller(formId, token) : null;
+  if (!userId) return { error: t.signInToRegister };
+  const outcome = await createPlayerForAccount(userId, readNewPlayer(player ?? {}), confirmed === true);
+  if (outcome.kind === 'sameName') return { error: null, sameName: outcome.names };
+  if (outcome.kind === 'nameRequired' || outcome.kind === 'nameTooLong') return { error: t[outcome.kind] };
+  return { error: null, state: await loadMyRegistration(formId, token) };
+}
+
 export type SubmitResult = { error: string | null; missing?: string[]; registration?: Registration | null };
 
 // Registers the player, or changes their answers. Only while the form is open.
 // The registration is in the name of the account's linked player; no player linked, no
-// registration (players link theirs on Profile).
+// registration (players link or create theirs in the form, or on Profile).
 export async function submitRegistration(
   formId: string,
   token: string | null,

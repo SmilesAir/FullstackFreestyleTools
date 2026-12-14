@@ -8,6 +8,7 @@ import {
   CURRENCIES,
   FIXED_CURRENCY,
   ID_TYPES,
+  ibanValid,
   METHOD_TYPES,
   cleanPayment,
   currenciesInUse,
@@ -23,8 +24,9 @@ import {
 import { savePayment, type MyRegistrationState } from '@/lib/registration-actions';
 import { RegistrationForm } from '@/app/_components/registration/RegistrationForm';
 
-// Where a newly added way to pay goes: in this order, PayPal (it takes a fee) last.
-const DEFAULT_ORDER: MethodType[] = ['venmo', 'revolut', 'bank_co', 'paypal'];
+// Where a newly added way to pay goes: in this order, PayPal (it takes a fee) last of the
+// online ones, then cash.
+const DEFAULT_ORDER: MethodType[] = ['venmo', 'revolut', 'bank_co', 'bank_iban', 'paypal', 'cash'];
 
 const moveItem = <T,>(list: T[], index: number, by: number) => {
   const next = [...list];
@@ -270,7 +272,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
 // One way to pay's own fields.
 function MethodFields({ method: m, onChange, input }: { method: PaymentMethod; onChange: (c: Partial<PaymentMethod>) => void; input: string }) {
   const tr = useT().eventRegistration;
-  const field = (label: string, key: 'username' | 'email' | 'bank' | 'accountNumber' | 'holder' | 'idNumber' | 'key', placeholder = '') => (
+  const field = (label: string, key: 'username' | 'email' | 'bank' | 'accountNumber' | 'holder' | 'idNumber' | 'key' | 'iban' | 'bic', placeholder = '') => (
     <label className="flex flex-col gap-1 text-xs text-gray-600">
       {label}
       <input value={m[key]} onChange={(e) => onChange({ [key]: e.target.value })} placeholder={placeholder} className={input} maxLength={100} />
@@ -318,6 +320,20 @@ function MethodFields({ method: m, onChange, input }: { method: PaymentMethod; o
           {field(tr.breBKey, 'key')}
         </>
       )}
+      {m.type === 'bank_iban' && (
+        <>
+          <div className="flex flex-col gap-1">
+            {field(tr.iban, 'iban', 'CZ50 2010 0000 0028 0163 7385')}
+            {m.iban.trim() && !ibanValid(m.iban) && <p className="text-xs text-amber-700">{tr.ibanInvalid}</p>}
+          </div>
+          {field(tr.bic, 'bic', 'FIOBCZPPXXX')}
+          {field(tr.accountOwner, 'holder')}
+          <label className="flex flex-col gap-1 text-xs text-gray-600 sm:col-span-2">
+            {tr.bankDetails}
+            <textarea value={m.bank} onChange={(e) => onChange({ bank: e.target.value })} placeholder={tr.bankDetailsPlaceholder} rows={2} className={input} maxLength={200} />
+          </label>
+        </>
+      )}
       {!FIXED_CURRENCY[m.type] && (
         <label className="flex flex-col gap-1 text-xs text-gray-600">
           {tr.currency}
@@ -347,7 +363,14 @@ function MethodFields({ method: m, onChange, input }: { method: PaymentMethod; o
       )}
       <label className="flex flex-col gap-1 text-xs text-gray-600 sm:col-span-2">
         {tr.instructions}
-        <textarea value={m.instructions} onChange={(e) => onChange({ instructions: e.target.value })} rows={2} className={input} maxLength={1000} />
+        <textarea
+          value={m.instructions}
+          onChange={(e) => onChange({ instructions: e.target.value })}
+          placeholder={m.type === 'bank_iban' ? tr.ibanInstructionsPlaceholder : m.type === 'cash' ? tr.cashInstructionsPlaceholder : undefined}
+          rows={2}
+          className={input}
+          maxLength={1000}
+        />
       </label>
     </div>
   );

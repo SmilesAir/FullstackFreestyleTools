@@ -22,6 +22,7 @@ import type { PlayerOption } from '@/lib/registration-queries';
 import { canDonate, hasPayment } from '@/lib/registration-payment';
 import { PayView } from './PayView';
 import { DonateView } from './DonateView';
+import { PlayerSetup } from './PlayerSetup';
 import {
   choosePackage,
   collectHandoff,
@@ -266,8 +267,8 @@ export function RegistrationForm({
     known(pickedPackage) ??
     known(registration?.packageId) ??
     (packages.length === 1 ? packages[0].id : null);
-  // Players register as the player linked to their account (Profile), so an account
-  // with none is asked to link one first.
+  // Players register as the player linked to their account, so an account with none
+  // picks or creates its player first (PlayerSetup).
   const hasPlayer = !!state.registrant?.playerId;
   const showForm = state.signedIn && hasPlayer && editing && form.isOpen;
   // Invites that add something to the saved registration (or to a new one).
@@ -364,18 +365,18 @@ export function RegistrationForm({
       )}
 
       {state.signedIn && !hasPlayer && form.isOpen && !registration && mode !== 'preview' && (
-        <div className="flex flex-col items-start gap-2 rounded border border-amber-400 p-3 text-sm">
-          <p>{tr.linkPlayerFirst}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <a href="/profile" target="_blank" rel="noreferrer" className={button}>
-              {tr.openProfile}
-            </a>
-            <button type="button" className={quiet} onClick={checkAgain} disabled={pending}>
-              {pending ? tr.checking : tr.checkAgain}
-            </button>
-          </div>
-          {state.registrant?.email && <span className="text-xs text-[var(--muted)]">{tr.signedInAs(state.registrant.email)}</span>}
-        </div>
+        <PlayerSetup
+          formId={form.id}
+          token={token}
+          locale={locale}
+          search={search}
+          onDone={showState}
+          onCheckAgain={checkAgain}
+          checking={pending}
+          signedInAs={state.registrant?.email ?? null}
+          button={button}
+          quiet={quiet}
+        />
       )}
 
       {state.signedIn && registration && !editing && (
