@@ -38,6 +38,15 @@
     --team-color-7: #9085e9;
     --team-color-8: #e66767;
   }
+
+  /* A dropdown's open list is drawn by the browser on white, while the select
+     passes on the page's light text colour: give its options dark mode's own
+     colours so they can be read. */
+  select option,
+  select optgroup {
+    background-color: #171717;
+    color: #ededed;
+  }
 }
 
 /* A button whose colour pulses and that sends out a ring, to draw the eye.
