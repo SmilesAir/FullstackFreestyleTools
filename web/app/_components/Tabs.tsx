@@ -90,10 +90,10 @@ export function Tabs({
             }}
             className={`whitespace-nowrap border-b-2 ${large ? 'px-8 py-4 text-[28px] leading-tight' : 'px-4 py-2 text-sm'} ${
               t.id === current
-                ? 'border-black font-semibold text-black'
+                ? 'border-foreground font-semibold text-foreground'
                 : t.disabled
                   ? 'cursor-not-allowed border-transparent text-gray-300'
-                  : 'border-transparent text-gray-600 hover:text-black'
+                  : 'border-transparent text-gray-600 hover:text-foreground'
             }`}
           >
             {t.label}
