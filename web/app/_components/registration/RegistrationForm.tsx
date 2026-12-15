@@ -256,7 +256,7 @@ export function RegistrationForm({
   const style = form.style;
   const theme =
     style.theme === 'dark'
-      ? 'bg-neutral-900 text-neutral-100 [--line:#525252] [--muted:#a3a3a3] [--field:#171717]'
+      ? 'bg-neutral-900 text-neutral-100 [color-scheme:dark] [--line:#525252] [--muted:#a3a3a3] [--field:#171717]'
       : 'bg-white text-neutral-900 [--line:#d4d4d4] [--muted:#737373] [--field:#ffffff]';
   const button =
     'inline-block cursor-pointer rounded bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:cursor-default disabled:opacity-60';
@@ -292,7 +292,7 @@ export function RegistrationForm({
     });
 
   return (
-    <div className={`flex flex-col gap-4 rounded-lg p-4 sm:p-6 ${theme}`} style={{ ['--accent' as string]: style.accent }}>
+    <div className={`light-scope flex flex-col gap-4 rounded-lg p-4 sm:p-6 ${theme}`} style={{ ['--accent' as string]: style.accent }}>
       {(style.showEventInfo || form.title) && (
         <header className="flex flex-col gap-1">
           <h1 className="text-lg font-semibold">{form.title || form.eventName}</h1>

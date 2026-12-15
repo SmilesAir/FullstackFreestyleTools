@@ -42,7 +42,7 @@ export function BackupScheduleForm({
           className="w-20 rounded border border-gray-300 px-2 py-1"
         />
         {t.admin.days}
-        <button type="submit" disabled={pending} className="rounded bg-black px-3 py-1 text-sm text-white disabled:opacity-50">
+        <button type="submit" disabled={pending} className="rounded bg-foreground px-3 py-1 text-sm text-background disabled:opacity-50">
           {pending ? t.common.saving : t.common.save}
         </button>
       </label>

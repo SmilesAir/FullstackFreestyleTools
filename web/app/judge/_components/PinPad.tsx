@@ -106,7 +106,7 @@ export function PinPad({
           <span
             key={i}
             className={`flex h-16 w-14 items-center justify-center rounded border-2 text-3xl font-bold ${
-              i === digits.length && !checking && !locked ? 'border-black' : 'border-gray-300'
+              i === digits.length && !checking && !locked ? 'border-foreground' : 'border-gray-300'
             }`}
           >
             {digits[i] ? '•' : ''}

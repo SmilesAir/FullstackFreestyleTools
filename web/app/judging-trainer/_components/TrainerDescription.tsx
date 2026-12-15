@@ -21,7 +21,7 @@ export function Section({ title, children }: { title: string; children: React.Re
 }
 
 export function Code({ children }: { children: React.ReactNode }) {
-  return <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[0.85em] dark:bg-gray-800">{children}</code>;
+  return <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>;
 }
 
 // A picture of a real screen (in public/images/judging-trainer/), with a caption.

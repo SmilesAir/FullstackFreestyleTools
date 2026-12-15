@@ -22,7 +22,7 @@ export function MonthGrid({
 
   return (
     <div id={`ee-month-${monthKey}`} className="border-b border-gray-200 pb-2">
-      <h2 className="sticky top-0 z-10 bg-white px-2 py-2 text-sm font-semibold text-gray-700 shadow-sm">{monthLabel(monthKey, t.common.intlLocale)}</h2>
+      <h2 className="sticky top-0 z-10 bg-background px-2 py-2 text-sm font-semibold text-gray-700 shadow-sm">{monthLabel(monthKey, t.common.intlLocale)}</h2>
       <div className="grid grid-cols-7 gap-px bg-gray-200 text-xs">
         {WEEKDAY_LABELS.map((w) => (
           <div key={w} className="bg-gray-50 px-1 py-1 text-center font-medium text-gray-500">

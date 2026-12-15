@@ -121,7 +121,7 @@ export default async function EventsPage({
         {events.map((e) => (
           <div
             key={e.id}
-            className={`flex items-center gap-3 rounded border hover:bg-gray-50 ${e.id === selected?.id ? 'border-black bg-gray-50' : 'border-gray-300'}`}
+            className={`flex items-center gap-3 rounded border hover:bg-gray-50 ${e.id === selected?.id ? 'border-foreground bg-gray-50' : 'border-gray-300'}`}
           >
             <Link href={`/events?event=${e.id}`} className="min-w-0 flex-1 p-3">
               <div className="font-medium text-blue-600">

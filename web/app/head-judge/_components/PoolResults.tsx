@@ -155,7 +155,7 @@ export function PoolResults({
                 t.results.explainPrompt(poolTitle(t, pool))
               )
             }
-            className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100"
+            className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100"
           >
             {t.results.explain}
           </button>

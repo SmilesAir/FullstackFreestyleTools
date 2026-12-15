@@ -4,22 +4,22 @@
 // go by area: blues for Teamwork, violets for Music, and red / green for Form's
 // Bad / Good.
 export const NOTE_STYLE: Record<string, string> = {
-  large_error: 'bg-red-700 text-white',
-  medium_error: 'bg-orange-600 text-white',
-  minor_error: 'bg-amber-400 text-black',
-  average_completion: 'bg-slate-500 text-white',
-  clean_completion: 'bg-green-600 text-white',
-  teamwork_minor: 'bg-sky-300 text-black',
-  teamwork_decent: 'bg-sky-500 text-white',
-  teamwork_great: 'bg-blue-700 text-white',
-  music_decent: 'bg-violet-400 text-black',
-  music_great: 'bg-purple-700 text-white',
-  form_bad: 'bg-red-600 text-white',
-  form_good: 'bg-green-600 text-white',
+  large_error: 'palette-fixed bg-red-700 text-white',
+  medium_error: 'palette-fixed bg-orange-600 text-white',
+  minor_error: 'palette-fixed bg-amber-400 text-black',
+  average_completion: 'palette-fixed bg-slate-500 text-white',
+  clean_completion: 'palette-fixed bg-green-600 text-white',
+  teamwork_minor: 'palette-fixed bg-sky-300 text-black',
+  teamwork_decent: 'palette-fixed bg-sky-500 text-white',
+  teamwork_great: 'palette-fixed bg-blue-700 text-white',
+  music_decent: 'palette-fixed bg-violet-400 text-black',
+  music_great: 'palette-fixed bg-purple-700 text-white',
+  form_bad: 'palette-fixed bg-red-600 text-white',
+  form_good: 'palette-fixed bg-green-600 text-white',
   // Difficulty's ratings of a move.
-  bad: 'bg-red-600 text-white',
-  average: 'bg-slate-500 text-white',
-  good: 'bg-green-600 text-white',
+  bad: 'palette-fixed bg-red-600 text-white',
+  average: 'palette-fixed bg-slate-500 text-white',
+  good: 'palette-fixed bg-green-600 text-white',
 };
 
 // The same colours as the buttons, for the dots on the graph.

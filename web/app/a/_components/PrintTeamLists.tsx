@@ -34,7 +34,7 @@ export function PrintPicker({
           type="button"
           onClick={() => window.print()}
           disabled={chosen.length === 0}
-          className="ml-auto rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100 disabled:opacity-50"
+          className="ml-auto rounded border border-gray-300 bg-background px-3 py-1.5 hover:bg-gray-100 disabled:opacity-50"
         >
           {t.publicPages.print(chosen.length)}
         </button>

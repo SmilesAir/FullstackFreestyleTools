@@ -65,7 +65,7 @@ export function RosterPasteForm({ divisionId }: { divisionId: string }) {
         type="button"
         onClick={parse}
         disabled={parsing || !text.trim()}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {parsing ? t.events.parsing : t.events.parse}
       </button>
@@ -100,7 +100,7 @@ export function RosterPasteForm({ divisionId }: { divisionId: string }) {
               type="button"
               onClick={confirm}
               disabled={saving || teams.length === 0}
-              className="rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
             >
               {saving ? t.events.adding : t.events.addTeams}
             </button>

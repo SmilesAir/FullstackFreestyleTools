@@ -84,7 +84,7 @@ export function RegistrationTeamsForm({ eventId, existing }: { eventId: string; 
         type="button"
         onClick={() => load({ paidOnly, teammatesQuestionId: questionId })}
         disabled={loading}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {loading ? t.events.loadingRegistration : t.events.loadRegistration}
       </button>

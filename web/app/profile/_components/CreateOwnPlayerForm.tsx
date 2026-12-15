@@ -50,12 +50,12 @@ export function CreateOwnPlayerForm({ initialName, onCancel }: { initialName: st
             name="confirm"
             value="1"
             disabled={pending}
-            className="rounded bg-black px-3 py-2 font-medium text-white disabled:opacity-50"
+            className="rounded bg-foreground px-3 py-2 font-medium text-background disabled:opacity-50"
           >
             {pending ? t.profile.creating : t.profile.createAnyway}
           </button>
         ) : (
-          <button type="submit" disabled={pending} className="rounded bg-black px-3 py-2 font-medium text-white disabled:opacity-50">
+          <button type="submit" disabled={pending} className="rounded bg-foreground px-3 py-2 font-medium text-background disabled:opacity-50">
             {pending ? t.profile.creating : t.profile.createMyPlayer}
           </button>
         )}

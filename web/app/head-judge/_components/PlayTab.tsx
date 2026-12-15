@@ -333,7 +333,7 @@ export function PlayTab({
               className={`flex basis-1/3 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg p-4 text-xl font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
                 judgesReady
                   ? "bg-amber-500 text-white hover:bg-amber-600"
-                  : "border-2 border-amber-500 bg-white text-amber-700 hover:bg-amber-50"
+                  : "border-2 border-amber-500 bg-background text-amber-700 hover:bg-amber-50"
               }`}
             >
               <span className="text-xs font-semibold uppercase tracking-wide opacity-75">
@@ -425,7 +425,7 @@ export function PlayTab({
                     aria-pressed={current}
                     className={`flex w-full items-center gap-3 rounded border px-3 py-3 text-left text-xl ${
                       current
-                        ? "border-green-500 bg-green-100 text-black"
+                        ? "border-green-500 bg-green-100 text-foreground"
                         : running
                           ? "cursor-not-allowed border-gray-300 opacity-50"
                           : "cursor-pointer border-gray-300 hover:bg-gray-50"
@@ -465,7 +465,7 @@ export function PlayTab({
                     key={judge.playerId}
                     className={`flex items-center justify-between gap-3 rounded border px-3 py-2.5 text-base ${
                       finished
-                        ? "border-green-500 bg-green-100 text-black"
+                        ? "border-green-500 bg-green-100 text-foreground"
                         : "border-gray-200"
                     }`}
                   >

@@ -179,7 +179,7 @@ export function SimpleRankingJudge({ eventId }: { eventId: string }) {
                 </button>
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
-                    place === -1 ? 'bg-gray-100 text-gray-400' : 'bg-black text-white'
+                    place === -1 ? 'bg-gray-100 text-gray-400' : 'bg-foreground text-background'
                   }`}
                 >
                   {place === -1 ? '–' : place + 1}
@@ -208,7 +208,7 @@ export function SimpleRankingJudge({ eventId }: { eventId: string }) {
             type="button"
             onClick={submit}
             disabled={!complete || saving}
-            className="w-full rounded bg-black py-3 text-base font-medium text-white disabled:opacity-40"
+            className="w-full rounded bg-foreground py-3 text-base font-medium text-background disabled:opacity-40"
           >
             {saving ? t.judging.sending : submittedRanking === null ? t.judging.submit : t.judging.sendChanges}
           </button>

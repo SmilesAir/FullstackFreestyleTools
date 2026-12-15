@@ -292,7 +292,7 @@ export function RoundSection({
           onClick={seed}
           disabled={pending || rosterCount === 0 || roundLocked}
           title={roundLocked ? tr.events.roundLockedTip : undefined}
-          className="rounded bg-black px-3 py-1 text-white disabled:opacity-50"
+          className="rounded bg-foreground px-3 py-1 text-background disabled:opacity-50"
         >
           {tr.events.seedFromRankings}
         </button>
@@ -302,7 +302,7 @@ export function RoundSection({
             onClick={fill}
             disabled={pending || roundLocked}
             title={roundLocked ? tr.events.roundLockedTip : tr.events.fillFromResultsTip(previousRoundName)}
-            className="rounded bg-black px-3 py-1 text-white disabled:opacity-50"
+            className="rounded bg-foreground px-3 py-1 text-background disabled:opacity-50"
           >
             {tr.events.fillFromResults}
           </button>

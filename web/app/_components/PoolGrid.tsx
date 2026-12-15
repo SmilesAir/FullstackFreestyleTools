@@ -77,7 +77,7 @@ export function PoolGrid({ divisions }: { divisions: DivisionNavEntry[] }) {
                               disabled={pending}
                               onClick={() => open(division.id, round.number, p.letter)}
                               className={`cursor-pointer rounded border px-4 py-2 disabled:cursor-default ${
-                                opening === key ? 'border-black bg-black text-white' : 'border-gray-300 hover:bg-gray-50 disabled:opacity-50'
+                                opening === key ? 'border-foreground bg-foreground text-background' : 'border-gray-300 hover:bg-gray-50 disabled:opacity-50'
                               }`}
                             >
                               {t.common.pool(p.letter)}

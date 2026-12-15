@@ -89,7 +89,7 @@ export function PublicLinkControl({ pool }: { pool: HeadJudgePool }) {
         type="button"
         onClick={toggleLock}
         disabled={locking}
-        className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
+        className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
       >
         {locking ? t.common.saving : pool.locked ? t.headJudge.unlock : t.headJudge.lock}
       </button>
@@ -100,7 +100,7 @@ export function PublicLinkControl({ pool }: { pool: HeadJudgePool }) {
         type="button"
         onClick={togglePublish}
         disabled={publishing}
-        className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
+        className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
       >
         {publishing ? t.common.saving : pool.resultsPublished ? t.headJudge.unpublish : t.headJudge.publishResults}
       </button>
@@ -117,7 +117,7 @@ export function PublicLinkControl({ pool }: { pool: HeadJudgePool }) {
             onClick={clearResults}
             disabled={clearing || pool.locked}
             title={pool.locked ? t.headJudge.unlockToClear : undefined}
-            className="rounded border border-red-300 bg-white px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="rounded border border-red-300 bg-background px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             {clearing ? t.headJudge.clearingResults : t.headJudge.clearResults}
           </button>
@@ -134,7 +134,7 @@ export function PublicLinkControl({ pool }: { pool: HeadJudgePool }) {
           <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
             {url}
           </a>
-          <button type="button" onClick={copy} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100">
+          <button type="button" onClick={copy} className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100">
             {copied ? t.headJudge.copied : t.headJudge.copyLink}
           </button>
         </>

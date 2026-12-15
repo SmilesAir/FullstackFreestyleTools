@@ -36,7 +36,7 @@ export function PlayerListPanel() {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t.players.players}</h1>
-        <Link href="/players/new" className="rounded bg-black px-3 py-2 text-sm text-white">
+        <Link href="/players/new" className="rounded bg-foreground px-3 py-2 text-sm text-background">
           {t.players.newPlayer}
         </Link>
       </div>

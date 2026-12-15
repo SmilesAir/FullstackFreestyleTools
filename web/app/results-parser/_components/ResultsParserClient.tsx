@@ -291,7 +291,7 @@ export function ResultsParserClient({
               type="button"
               onClick={submitNewEvent}
               disabled={creatingEvent || !newEvent.name.trim() || !newEvent.start || !newEvent.end}
-              className="rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
             >
               {creatingEvent ? t.resultsParser.creating : t.resultsParser.create}
             </button>
@@ -311,7 +311,7 @@ export function ResultsParserClient({
               history.set(draft);
               setDraft(null);
             }}
-            className="rounded border border-amber-400 bg-white px-2 py-1 text-xs"
+            className="rounded border border-amber-400 bg-background px-2 py-1 text-xs"
           >
             {t.resultsParser.restore}
           </button>
@@ -321,7 +321,7 @@ export function ResultsParserClient({
               if (key) writeDraft(key, null);
               setDraft(null);
             }}
-            className="rounded border border-amber-400 bg-white px-2 py-1 text-xs"
+            className="rounded border border-amber-400 bg-background px-2 py-1 text-xs"
           >
             {t.resultsParser.discard}
           </button>
@@ -346,7 +346,7 @@ export function ResultsParserClient({
               type="button"
               onClick={save}
               disabled={saving || !dirty || problems.length > 0}
-              className="rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
             >
               {saving ? t.common.saving : t.resultsParser.saveResults}
             </button>

@@ -37,7 +37,7 @@ export function EventsTab({ events, selectedId }: { events: EventListItem[]; sel
           onClick={() => choose(e.id)}
           disabled={pending}
           className={`cursor-pointer rounded border p-3 text-left hover:bg-gray-50 disabled:cursor-wait ${
-            e.id === selectedId ? 'border-black bg-gray-50' : 'border-gray-300'
+            e.id === selectedId ? 'border-foreground bg-gray-50' : 'border-gray-300'
           }`}
         >
           <div className="font-medium text-blue-600">

@@ -108,7 +108,7 @@ function ListField({
               type="button"
               onClick={() => onChange(def.path, list.filter((n) => n !== name))}
               aria-label={t.rankings.remove(name)}
-              className="cursor-pointer rounded px-1 text-gray-600 hover:bg-gray-300 dark:text-gray-300 dark:hover:bg-white/20"
+              className="cursor-pointer rounded px-1 text-gray-600 hover:bg-gray-300 dark:hover:bg-white/20"
             >
               ×
             </button>
@@ -175,7 +175,7 @@ export function SettingsPanel({
             setMessage({ ok: result.ok, text: result.message });
             if (result.ok) onSaved(params);
           }}
-          className="cursor-pointer rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-black"
+          className="cursor-pointer rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t.rankings.saveDefaults}
         </button>

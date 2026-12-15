@@ -108,7 +108,7 @@ export function EmbedCode({ form }: { form: PublicForm }) {
   );
 
   const label = 'flex flex-col gap-1 text-sm';
-  const toggleBtn = (active: boolean) => `cursor-pointer px-3 py-1 ${active ? 'bg-gray-800 text-white' : 'hover:bg-gray-50'}`;
+  const toggleBtn = (active: boolean) => `cursor-pointer px-3 py-1 ${active ? 'bg-foreground text-background' : 'hover:bg-gray-50'}`;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">

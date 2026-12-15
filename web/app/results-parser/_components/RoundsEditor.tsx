@@ -64,7 +64,7 @@ export function RoundsEditor({
                 </div>
 
                 {pool.teams.map((team, ti) => (
-                  <div key={team.key} className="flex flex-col gap-2 rounded border border-gray-200 bg-white p-2 sm:flex-row">
+                  <div key={team.key} className="flex flex-col gap-2 rounded border border-gray-200 bg-background p-2 sm:flex-row">
                     <label className="flex items-center gap-2 text-sm sm:w-28 sm:flex-col sm:items-start">
                       <span className="text-xs text-gray-500">{t.resultsParser.place}</span>
                       <input
@@ -119,7 +119,7 @@ export function RoundsEditor({
                 <button
                   type="button"
                   onClick={() => mutate((d) => void d[ri].pools[pi].teams.push(emptyTeam(d[ri].pools[pi].teams.length + 1)))}
-                  className="self-start rounded border border-gray-300 bg-white px-2 py-1 text-xs"
+                  className="self-start rounded border border-gray-300 bg-background px-2 py-1 text-xs"
                 >
                   {t.resultsParser.addTeam}
                 </button>

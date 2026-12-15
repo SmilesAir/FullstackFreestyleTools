@@ -67,7 +67,7 @@ export function MusicPoolGrid({
                             onClick={() => onSelect(p.key)}
                             aria-pressed={selected}
                             className={`flex cursor-pointer flex-col items-start rounded border px-3 py-1.5 text-left ${
-                              selected ? 'border-black bg-black text-white' : 'border-gray-300 hover:bg-gray-50'
+                              selected ? 'border-foreground bg-foreground text-background' : 'border-gray-300 hover:bg-gray-50'
                             }`}
                           >
                             <span className="flex items-center gap-2 font-medium">

@@ -105,7 +105,7 @@ export function PoolJudgeColumns({
           disabled={locked}
           title={locked ? 'Locked by the Head Judge' : undefined}
           className={`rounded border px-2 py-0.5 text-xs disabled:opacity-50 ${
-            panelHere ? 'border-black bg-black text-white' : 'border-gray-300'
+            panelHere ? 'border-foreground bg-foreground text-background' : 'border-gray-300'
           }`}
         >
           {panelHere ? t.events.closeJudgesPanel : t.events.setJudges}
@@ -158,7 +158,7 @@ export function PoolJudgeColumns({
                     });
                   }}
                   onDragEnd={() => ui.setJudgeDrag(null)}
-                  className="flex cursor-move items-start justify-between gap-1 rounded bg-white px-1.5 py-1 text-sm shadow-sm"
+                  className="flex cursor-move items-start justify-between gap-1 rounded bg-background px-1.5 py-1 text-sm shadow-sm"
                 >
                   <div>
                     <div className="leading-tight">{j.name}</div>

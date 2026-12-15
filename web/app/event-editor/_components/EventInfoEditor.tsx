@@ -112,7 +112,7 @@ export function EventInfoEditor({
         <button
           type="submit"
           disabled={pending}
-          className="rounded bg-black px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="rounded bg-foreground px-3 py-1 text-sm text-background disabled:opacity-50"
         >
           {pending ? t.common.saving : t.common.save}
         </button>

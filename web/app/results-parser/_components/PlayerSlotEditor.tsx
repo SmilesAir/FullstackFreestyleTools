@@ -80,7 +80,7 @@ export function PlayerSlotEditor({
                   key={c.id}
                   type="button"
                   onClick={() => (slot.input ? onResolve(slot.input, { id: c.id, name: c.name }) : onChange({ ...slot, id: c.id, name: c.name }))}
-                  className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100"
+                  className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100"
                 >
                   {c.name}
                   <span className="ml-1 text-gray-500">{[c.country, c.membership ? `FPA# ${c.membership}` : null].filter(Boolean).join(' · ')}</span>
@@ -100,7 +100,7 @@ export function PlayerSlotEditor({
                 type="button"
                 onClick={() => create(slot.input as string)}
                 disabled={creating}
-                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs disabled:opacity-50"
+                className="rounded border border-gray-300 bg-background px-2 py-1 text-xs disabled:opacity-50"
               >
                 {creating ? t.resultsParser.creating : t.resultsParser.createAsNew(slot.input)}
               </button>

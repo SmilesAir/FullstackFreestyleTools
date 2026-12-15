@@ -17,7 +17,7 @@ export function DayCell({
   const day = Number(date.slice(8, 10));
 
   return (
-    <div id={`ee-day-${date}`} className={`min-h-[72px] bg-white p-1 ${inMonth ? '' : 'bg-gray-50'}`}>
+    <div id={`ee-day-${date}`} className={`min-h-[72px] bg-background p-1 ${inMonth ? '' : 'bg-gray-50'}`}>
       <div className={`mb-1 text-right text-[11px] ${inMonth ? 'text-gray-500' : 'text-gray-300'}`}>{day}</div>
       <div className="flex flex-col gap-0.5">
         {events.map((e) => (

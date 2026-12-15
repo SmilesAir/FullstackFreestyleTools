@@ -71,7 +71,7 @@ export function TeamsReview({
                           key={c.id}
                           type="button"
                           onClick={() => resolve(slot.input, { selectedId: c.id, selectedName: c.name })}
-                          className="rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100"
+                          className="rounded border border-gray-300 bg-background px-2 py-1 text-xs hover:bg-gray-100"
                         >
                           {c.name}
                           <span className="ml-1 text-gray-500">{[c.country, c.membership ? `FPA# ${c.membership}` : null].filter(Boolean).join(' · ')}</span>
@@ -86,7 +86,7 @@ export function TeamsReview({
                         placeholder={tr.events.searchDifferent}
                       />
                     </div>
-                    <button type="button" onClick={() => createPlayer(t, s, slot.input)} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs">
+                    <button type="button" onClick={() => createPlayer(t, s, slot.input)} className="rounded border border-gray-300 bg-background px-2 py-1 text-xs">
                       {tr.events.createAsNew(slot.input)}
                     </button>
                   </div>

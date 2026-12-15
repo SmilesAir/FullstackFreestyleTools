@@ -67,7 +67,7 @@ export function ResultsTab({
                           onClick={() => onSelect(pool.key)}
                           aria-pressed={pool.key === selectedKey}
                           className={`cursor-pointer rounded border px-4 py-2 text-base ${
-                            pool.key === selectedKey ? 'border-black bg-black text-white' : 'border-gray-300 hover:bg-gray-50'
+                            pool.key === selectedKey ? 'border-foreground bg-foreground text-background' : 'border-gray-300 hover:bg-gray-50'
                           }`}
                         >
                           {t.common.pool(pool.letter)}

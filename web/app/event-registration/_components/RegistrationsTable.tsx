@@ -148,7 +148,7 @@ export function RegistrationsTable({
               type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`cursor-pointer px-2 py-1 ${filter === f ? 'bg-gray-800 text-white' : 'hover:bg-gray-50'}`}
+              className={`cursor-pointer px-2 py-1 ${filter === f ? 'bg-foreground text-background' : 'hover:bg-gray-50'}`}
             >
               {tr.filters[f]}
             </button>

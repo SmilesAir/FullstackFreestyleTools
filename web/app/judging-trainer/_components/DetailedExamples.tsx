@@ -77,7 +77,7 @@ export function DetailedExamples({
   const sections = EXAMPLE_SECTIONS[judge].map((key) => ({
     key,
     title: key === DIFFICULTY_SECTION ? categoryLabel(t, 'Diff') : noteFullLabel(t, key),
-    style: NOTE_STYLE[key] ?? 'bg-slate-700 text-white',
+    style: NOTE_STYLE[key] ?? 'palette-fixed bg-slate-700 text-white',
     items: inOrder(
       examples.filter((e) => e.section === key),
       drag?.section === key ? drag.order : null

@@ -42,7 +42,7 @@ export function LanguageSwitch({ inline = false }: { inline?: boolean }) {
               await setLanguage(l);
             })
           }
-          className={`cursor-pointer px-1.5 py-1 uppercase ${l === shown ? 'bg-black font-semibold text-white' : 'text-gray-500 hover:bg-gray-100'} ${
+          className={`cursor-pointer px-1.5 py-1 uppercase ${l === shown ? 'bg-foreground font-semibold text-background' : 'text-gray-500 hover:bg-gray-100'} ${
             l === shown && pending ? 'animate-pulse' : ''
           }`}
         >

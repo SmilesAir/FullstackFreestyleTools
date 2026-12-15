@@ -43,7 +43,7 @@ export function NewDivisionForm({ eventId, available }: { eventId: string; avail
         type="button"
         onClick={create}
         disabled={pending}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {pending ? t.events.creating : t.events.createDivision}
       </button>

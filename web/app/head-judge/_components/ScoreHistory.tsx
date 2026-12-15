@@ -35,7 +35,7 @@ export function ScoreWithHistory({
         type="button"
         onClick={() => setOpen(true)}
         title={t.results.scoreEditedTip}
-        className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-200"
+        className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200"
       >
         {t.results.scoreEdited(history.judgeSaves)}
       </button>

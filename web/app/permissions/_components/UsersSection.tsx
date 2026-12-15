@@ -50,7 +50,7 @@ function NewUserForm() {
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {pending ? t.admin.creating : t.admin.createUser}
       </button>
@@ -98,7 +98,7 @@ function UserRow({ user, groups }: { user: UserAccess; groups: PermissionGroup[]
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {pending ? t.common.saving : t.common.save}
       </button>

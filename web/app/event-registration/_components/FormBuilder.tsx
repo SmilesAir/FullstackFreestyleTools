@@ -362,7 +362,7 @@ function QuestionEditor({
               type="button"
               onClick={() => onChange({ required })}
               aria-pressed={q.required === required}
-              className={`cursor-pointer px-2 py-1 ${q.required === required ? (required ? 'bg-red-600 text-white' : 'bg-gray-700 text-white') : 'hover:bg-gray-50'}`}
+              className={`cursor-pointer px-2 py-1 ${q.required === required ? (required ? 'bg-red-600 text-white' : 'bg-foreground text-background') : 'hover:bg-gray-50'}`}
             >
               {required ? tr.mandatory : tr.optionalLabel}
             </button>

@@ -42,7 +42,7 @@ export function PlayerPicker({
         className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
       />
       {open && (
-        <ul className="absolute z-10 mt-1 w-full rounded border border-gray-300 bg-white shadow">
+        <ul className="absolute z-10 mt-1 w-full rounded border border-gray-300 bg-background shadow">
           {results.map((r) => (
             <li key={r.id}>
               <button

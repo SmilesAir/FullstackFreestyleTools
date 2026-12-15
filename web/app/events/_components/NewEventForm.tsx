@@ -31,7 +31,7 @@ export function NewEventForm() {
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {pending ? t.events.creating : t.events.createEvent}
       </button>

@@ -69,7 +69,7 @@ export function ClaudeBox({
             type="button"
             onClick={parse}
             disabled={parsing || !text.trim() || !hasKey}
-            className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
           >
             {parsing ? t.resultsParser.reading : t.resultsParser.fill}
           </button>
@@ -87,7 +87,7 @@ export function ClaudeBox({
                     matched.id === eventId ? (
                       <span className="text-green-700">{t.resultsParser.selected}</span>
                     ) : (
-                      <button type="button" onClick={() => onPickEvent(matched.id)} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs">
+                      <button type="button" onClick={() => onPickEvent(matched.id)} className="rounded border border-gray-300 bg-background px-2 py-1 text-xs">
                         {t.resultsParser.useExisting}
                       </button>
                     )
@@ -101,7 +101,7 @@ export function ClaudeBox({
                           end: found.endDate ?? found.startDate ?? '',
                         })
                       }
-                      className="rounded border border-gray-300 bg-white px-2 py-1 text-xs"
+                      className="rounded border border-gray-300 bg-background px-2 py-1 text-xs"
                     >
                       {t.resultsParser.createIt}
                     </button>
@@ -122,7 +122,7 @@ export function ClaudeBox({
                         type="button"
                         onClick={() => onLoad(d)}
                         disabled={!eventId}
-                        className="rounded bg-black px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                        className="rounded bg-foreground px-3 py-1.5 text-xs font-medium text-background disabled:opacity-50"
                       >
                         {t.resultsParser.load(d.divisionName)}
                       </button>

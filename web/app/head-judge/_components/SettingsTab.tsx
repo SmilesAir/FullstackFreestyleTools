@@ -47,7 +47,7 @@ export function SettingsTab({
             aria-pressed={id === active}
             onClick={() => setActive(id)}
             className={`cursor-pointer rounded border px-3 py-1 text-sm ${
-              id === active ? 'border-black bg-black text-white' : 'border-gray-300 hover:bg-gray-50'
+              id === active ? 'border-foreground bg-foreground text-background' : 'border-gray-300 hover:bg-gray-50'
             }`}
           >
             {id}
@@ -340,7 +340,7 @@ function SystemForm({
             type="button"
             onClick={save}
             disabled={!parsed || !dirty || pending}
-            className="cursor-pointer rounded bg-black px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="cursor-pointer rounded bg-foreground px-4 py-2 text-sm text-background disabled:cursor-not-allowed disabled:opacity-40"
           >
             {t.headJudge.saveSettings}
           </button>

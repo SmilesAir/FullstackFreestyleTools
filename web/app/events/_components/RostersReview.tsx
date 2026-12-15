@@ -94,7 +94,7 @@ export function RostersReview({
           type="button"
           onClick={confirm}
           disabled={saving || totalTeams === 0}
-          className="rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
         >
           {saving ? t.events.adding : t.events.addToDivisions(totalTeams, found.length)}
         </button>

@@ -52,7 +52,7 @@ export function Step({ title, children }: { title: ReactNode; children?: ReactNo
   return (
     <div className="flex flex-col gap-1.5">
       <h3 className="font-semibold">{title}</h3>
-      {children && <div className="flex flex-col gap-1.5 text-gray-800 dark:text-gray-200">{children}</div>}
+      {children && <div className="flex flex-col gap-1.5 text-gray-800">{children}</div>}
     </div>
   );
 }

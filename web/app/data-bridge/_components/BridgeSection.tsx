@@ -58,7 +58,7 @@ export function BridgeSection({ initialConflicts }: { initialConflicts: BridgeCo
           type="button"
           onClick={() => run(false)}
           disabled={pending}
-          className="rounded bg-black px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
         >
           {pending ? t.admin.running : t.admin.runNow}
         </button>
@@ -99,8 +99,8 @@ export function BridgeSection({ initialConflicts }: { initialConflicts: BridgeCo
                   {c.entity_type} · {c.entity_key} · {c.field}
                 </div>
                 <div className="mt-1 grid gap-2 sm:grid-cols-2">
-                  <pre className="overflow-x-auto rounded bg-white p-1 text-xs">{JSON.stringify(c.dynamo_value, null, 1)}</pre>
-                  <pre className="overflow-x-auto rounded bg-white p-1 text-xs">{JSON.stringify(c.postgres_value, null, 1)}</pre>
+                  <pre className="overflow-x-auto rounded bg-background p-1 text-xs">{JSON.stringify(c.dynamo_value, null, 1)}</pre>
+                  <pre className="overflow-x-auto rounded bg-background p-1 text-xs">{JSON.stringify(c.postgres_value, null, 1)}</pre>
                 </div>
                 <div className="mt-2 flex gap-2">
                   <button

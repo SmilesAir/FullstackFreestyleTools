@@ -39,7 +39,7 @@ export function JudgePinBadge({
     <span className="inline-flex flex-wrap items-center gap-2">
       <span>
         {t.headJudge.judgePin}{' '}
-        <span className="rounded bg-gray-900 px-1.5 py-0.5 font-mono text-sm font-bold tracking-widest text-white">
+        <span className="rounded bg-foreground px-1.5 py-0.5 font-mono text-sm font-bold tracking-widest text-background">
           {pin ?? '--'}
         </span>
       </span>
@@ -47,7 +47,7 @@ export function JudgePinBadge({
         type="button"
         onClick={regenerate}
         disabled={working}
-        className="rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-900 hover:bg-gray-100 disabled:opacity-50"
+        className="rounded border border-gray-300 bg-background px-2 py-0.5 text-xs text-gray-900 hover:bg-gray-100 disabled:opacity-50"
       >
         {working ? t.headJudge.making : t.headJudge.newPin}
       </button>

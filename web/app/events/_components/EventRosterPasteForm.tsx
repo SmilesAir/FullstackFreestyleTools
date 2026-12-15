@@ -58,7 +58,7 @@ export function EventRosterPasteForm({ eventId, existing }: { eventId: string; e
         type="button"
         onClick={parse}
         disabled={parsing || !text.trim()}
-        className="self-start rounded bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded bg-foreground px-3 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {parsing ? t.events.parsing : t.events.parse}
       </button>

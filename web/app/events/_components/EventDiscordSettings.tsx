@@ -87,7 +87,7 @@ export function EventDiscordSettings({ eventId, status }: { eventId: string; sta
           placeholder={t.events.channelPlaceholder}
           className="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1"
         />
-        <button type="submit" disabled={pending || !input.trim()} className="rounded bg-black px-3 py-1 text-white disabled:opacity-50">
+        <button type="submit" disabled={pending || !input.trim()} className="rounded bg-foreground px-3 py-1 text-background disabled:opacity-50">
           {status.channelId ? t.events.changeChannel : t.events.saveChannel}
         </button>
       </form>

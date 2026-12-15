@@ -28,6 +28,9 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    /* The browser's own controls (dropdown lists, checkboxes, date pickers,
+       scrollbars) draw themselves dark too. */
+    color-scheme: dark;
 
     --team-color-1: #3987e5;
     --team-color-2: #d95926;
@@ -37,16 +40,268 @@
     --team-color-6: #008300;
     --team-color-7: #9085e9;
     --team-color-8: #e66767;
+
+    /* The app is styled with Tailwind's light-mode colours. Rather than a dark:
+       variant on each, dark mode remaps the palette itself: grays flip end to
+       end, so light fills turn dark and dark text turns light; the light tints
+       of the other hues (50-400: alert boxes, highlighted rows, borders) turn
+       into dark ones. Hues from 500 up keep their values, as they fill buttons
+       that carry white text. Generated from tailwindcss/theme.css. */
+    --color-gray-50: oklch(20% 0.002 247.839);
+    --color-gray-100: oklch(23% 0.003 264.542);
+    --color-gray-200: oklch(28% 0.006 264.531);
+    --color-gray-300: oklch(36% 0.01 258.338);
+    --color-gray-400: oklch(55% 0.02 261.325);
+    --color-gray-500: oklch(66% 0.02 264.364);
+    --color-gray-600: oklch(76% 0.02 256.802);
+    --color-gray-700: oklch(86% 0.02 259.733);
+    --color-gray-800: oklch(92% 0.02 256.848);
+    --color-gray-900: oklch(95% 0.02 264.665);
+    --color-gray-950: oklch(97% 0.02 261.692);
+    --color-neutral-50: oklch(20% 0 0);
+    --color-neutral-100: oklch(23% 0 0);
+    --color-neutral-200: oklch(28% 0 0);
+    --color-neutral-300: oklch(36% 0 0);
+    --color-neutral-400: oklch(55% 0 0);
+    --color-neutral-500: oklch(66% 0 0);
+    --color-neutral-600: oklch(76% 0 0);
+    --color-neutral-700: oklch(86% 0 0);
+    --color-neutral-800: oklch(92% 0 0);
+    --color-neutral-900: oklch(95% 0 0);
+    --color-neutral-950: oklch(97% 0 0);
+    --color-slate-50: oklch(20% 0.003 247.858);
+    --color-slate-100: oklch(23% 0.007 247.896);
+    --color-slate-200: oklch(28% 0.013 255.508);
+    --color-slate-300: oklch(36% 0.02 252.894);
+    --color-slate-400: oklch(55% 0.02 256.788);
+    --color-slate-500: oklch(66% 0.02 257.417);
+    --color-slate-600: oklch(76% 0.02 257.281);
+    --color-slate-700: oklch(86% 0.02 257.287);
+    --color-slate-800: oklch(92% 0.02 260.031);
+    --color-slate-900: oklch(95% 0.02 265.755);
+    --color-slate-950: oklch(97% 0.02 264.695);
+    --color-amber-50: oklch(24% 0.057 48.998);
+    --color-amber-100: oklch(28% 0.057 48.998);
+    --color-amber-200: oklch(33% 0.082 48.998);
+    --color-amber-300: oklch(45% 0.082 48.998);
+    --color-amber-400: oklch(58% 0.082 48.998);
+    --color-blue-50: oklch(24% 0.085 264.376);
+    --color-blue-100: oklch(28% 0.085 264.376);
+    --color-blue-200: oklch(33% 0.121 264.376);
+    --color-blue-300: oklch(45% 0.121 264.376);
+    --color-blue-400: oklch(58% 0.121 264.376);
+    --color-green-50: oklch(24% 0.054 150.069);
+    --color-green-100: oklch(28% 0.054 150.069);
+    --color-green-200: oklch(33% 0.077 150.069);
+    --color-green-300: oklch(45% 0.077 150.069);
+    --color-green-400: oklch(58% 0.077 150.069);
+    --color-indigo-50: oklch(24% 0.084 277.023);
+    --color-indigo-100: oklch(28% 0.084 277.023);
+    --color-indigo-200: oklch(33% 0.12 277.023);
+    --color-indigo-300: oklch(45% 0.12 277.023);
+    --color-indigo-400: oklch(58% 0.12 277.023);
+    --color-orange-50: oklch(24% 0.068 38.402);
+    --color-orange-100: oklch(28% 0.068 38.402);
+    --color-orange-200: oklch(33% 0.098 38.402);
+    --color-orange-300: oklch(45% 0.098 38.402);
+    --color-orange-400: oklch(58% 0.098 38.402);
+    --color-purple-50: oklch(24% 0.093 301.924);
+    --color-purple-100: oklch(28% 0.093 301.924);
+    --color-purple-200: oklch(33% 0.133 301.924);
+    --color-purple-300: oklch(45% 0.133 301.924);
+    --color-purple-400: oklch(58% 0.133 301.924);
+    --color-red-50: oklch(24% 0.075 27.518);
+    --color-red-100: oklch(28% 0.075 27.518);
+    --color-red-200: oklch(33% 0.106 27.518);
+    --color-red-300: oklch(45% 0.106 27.518);
+    --color-red-400: oklch(58% 0.106 27.518);
+    --color-sky-50: oklch(24% 0.047 242.749);
+    --color-sky-100: oklch(28% 0.047 242.749);
+    --color-sky-200: oklch(33% 0.067 242.749);
+    --color-sky-300: oklch(45% 0.067 242.749);
+    --color-sky-400: oklch(58% 0.067 242.749);
+    --color-teal-50: oklch(24% 0.034 186.391);
+    --color-teal-100: oklch(28% 0.034 186.391);
+    --color-teal-200: oklch(33% 0.048 186.391);
+    --color-teal-300: oklch(45% 0.048 186.391);
+    --color-teal-400: oklch(58% 0.048 186.391);
+    --color-violet-50: oklch(24% 0.095 292.581);
+    --color-violet-100: oklch(28% 0.095 292.581);
+    --color-violet-200: oklch(33% 0.135 292.581);
+    --color-violet-300: oklch(45% 0.135 292.581);
+    --color-violet-400: oklch(58% 0.135 292.581);
+    --color-yellow-50: oklch(24% 0.047 66.442);
+    --color-yellow-100: oklch(28% 0.047 66.442);
+    --color-yellow-200: oklch(33% 0.068 66.442);
+    --color-yellow-300: oklch(45% 0.068 66.442);
+    --color-yellow-400: oklch(58% 0.068 66.442);
   }
 
-  /* A dropdown's open list is drawn by the browser on white, while the select
-     passes on the page's light text colour: give its options dark mode's own
-     colours so they can be read. */
-  select option,
-  select optgroup {
-    background-color: #171717;
-    color: #ededed;
+  /* Coloured text (600 and up) takes the light end of its hue instead;
+     done per class, as those shades also colour buttons' hover fills. */
+  .text-amber-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(82.8% 0.189 84.429); }
+  .text-amber-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(87.9% 0.169 91.605); }
+  .text-amber-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(92.4% 0.12 95.746); }
+  .text-amber-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(96.2% 0.059 95.617); }
+  .text-amber-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(98.7% 0.022 95.277); }
+  .text-blue-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(70.7% 0.165 254.624); }
+  .text-blue-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(80.9% 0.105 251.813); }
+  .text-blue-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(88.2% 0.059 254.128); }
+  .text-blue-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(93.2% 0.032 255.585); }
+  .text-blue-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(97% 0.014 254.604); }
+  .text-green-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(79.2% 0.209 151.711); }
+  .text-green-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(87.1% 0.15 154.449); }
+  .text-green-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(92.5% 0.084 155.995); }
+  .text-green-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(96.2% 0.044 156.743); }
+  .text-green-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(98.2% 0.018 155.826); }
+  .text-indigo-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(67.3% 0.182 276.935); }
+  .text-indigo-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(78.5% 0.115 274.713); }
+  .text-indigo-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(87% 0.065 274.039); }
+  .text-indigo-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(93% 0.034 272.788); }
+  .text-indigo-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(96.2% 0.018 272.314); }
+  .text-orange-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(75% 0.183 55.934); }
+  .text-orange-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(83.7% 0.128 66.29); }
+  .text-orange-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(90.1% 0.076 70.697); }
+  .text-orange-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(95.4% 0.038 75.164); }
+  .text-orange-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(98% 0.016 73.684); }
+  .text-purple-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(71.4% 0.203 305.504); }
+  .text-purple-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(82.7% 0.119 306.383); }
+  .text-purple-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(90.2% 0.063 306.703); }
+  .text-purple-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(94.6% 0.033 307.174); }
+  .text-purple-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(97.7% 0.014 308.299); }
+  .text-red-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(70.4% 0.191 22.216); }
+  .text-red-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(80.8% 0.114 19.571); }
+  .text-red-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(88.5% 0.062 18.334); }
+  .text-red-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(93.6% 0.032 17.717); }
+  .text-red-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(97.1% 0.013 17.38); }
+  .text-sky-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(74.6% 0.16 232.661); }
+  .text-sky-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(82.8% 0.111 230.318); }
+  .text-sky-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(90.1% 0.058 230.902); }
+  .text-sky-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(95.1% 0.026 236.824); }
+  .text-sky-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(97.7% 0.013 236.62); }
+  .text-teal-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(77.7% 0.152 181.912); }
+  .text-teal-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(85.5% 0.138 181.071); }
+  .text-teal-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(91% 0.096 180.426); }
+  .text-teal-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(95.3% 0.051 180.801); }
+  .text-teal-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(98.4% 0.014 180.72); }
+  .text-violet-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(70.2% 0.183 293.541); }
+  .text-violet-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(81.1% 0.111 293.571); }
+  .text-violet-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(89.4% 0.057 293.283); }
+  .text-violet-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(94.3% 0.029 294.588); }
+  .text-violet-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(96.9% 0.016 293.756); }
+  .text-yellow-600:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(85.2% 0.199 91.936); }
+  .text-yellow-700:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(90.5% 0.182 98.111); }
+  .text-yellow-800:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(94.5% 0.129 101.54); }
+  .text-yellow-900:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(97.3% 0.071 103.193); }
+  .text-yellow-950:not(.light-scope, .light-scope *, .palette-fixed) { color: oklch(98.7% 0.026 102.212); }
+}
+
+/* .light-scope stays light whatever the visitor's mode: the registration form,
+   which sits on a tournament's own site through the embed and is previewed in
+   the editor. A base-layer rule, so the form's own theme classes (it has a dark
+   one, chosen by the organiser) still win. */
+@layer base {
+  .light-scope {
+    --background: #ffffff;
+    --foreground: #171717;
+    color-scheme: light;
+    color: var(--foreground);
   }
+}
+
+/* Tailwind's own values come back for everything dark mode remaps above: in
+   .light-scope, and on .palette-fixed, whose colours mean something and must
+   not shift (the judging note buttons, which match the graph's dots). */
+.light-scope,
+.palette-fixed {
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-gray-950: oklch(13% 0.028 261.692);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-blue-50: oklch(97% 0.014 254.604);
+  --color-blue-100: oklch(93.2% 0.032 255.585);
+  --color-blue-200: oklch(88.2% 0.059 254.128);
+  --color-blue-300: oklch(80.9% 0.105 251.813);
+  --color-blue-400: oklch(70.7% 0.165 254.624);
+  --color-green-50: oklch(98.2% 0.018 155.826);
+  --color-green-100: oklch(96.2% 0.044 156.743);
+  --color-green-200: oklch(92.5% 0.084 155.995);
+  --color-green-300: oklch(87.1% 0.15 154.449);
+  --color-green-400: oklch(79.2% 0.209 151.711);
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-100: oklch(93% 0.034 272.788);
+  --color-indigo-200: oklch(87% 0.065 274.039);
+  --color-indigo-300: oklch(78.5% 0.115 274.713);
+  --color-indigo-400: oklch(67.3% 0.182 276.935);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-100: oklch(95.4% 0.038 75.164);
+  --color-orange-200: oklch(90.1% 0.076 70.697);
+  --color-orange-300: oklch(83.7% 0.128 66.29);
+  --color-orange-400: oklch(75% 0.183 55.934);
+  --color-purple-50: oklch(97.7% 0.014 308.299);
+  --color-purple-100: oklch(94.6% 0.033 307.174);
+  --color-purple-200: oklch(90.2% 0.063 306.703);
+  --color-purple-300: oklch(82.7% 0.119 306.383);
+  --color-purple-400: oklch(71.4% 0.203 305.504);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-teal-50: oklch(98.4% 0.014 180.72);
+  --color-teal-100: oklch(95.3% 0.051 180.801);
+  --color-teal-200: oklch(91% 0.096 180.426);
+  --color-teal-300: oklch(85.5% 0.138 181.071);
+  --color-teal-400: oklch(77.7% 0.152 181.912);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-100: oklch(94.3% 0.029 294.588);
+  --color-violet-200: oklch(89.4% 0.057 293.283);
+  --color-violet-300: oklch(81.1% 0.111 293.571);
+  --color-violet-400: oklch(70.2% 0.183 293.541);
+  --color-yellow-50: oklch(98.7% 0.026 102.212);
+  --color-yellow-100: oklch(97.3% 0.071 103.193);
+  --color-yellow-200: oklch(94.5% 0.129 101.54);
+  --color-yellow-300: oklch(90.5% 0.182 98.111);
+  --color-yellow-400: oklch(85.2% 0.199 91.936);
 }
 
 /* A button whose colour pulses and that sends out a ring, to draw the eye.
@@ -75,7 +330,7 @@
     background-color: transparent;
   }
   50% {
-    background-color: rgb(254 243 199); /* amber-100 */
+    background-color: var(--color-amber-100);
   }
 }
 

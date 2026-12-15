@@ -42,7 +42,7 @@ export function AnnouncerLinkButton({ eventId }: { eventId: string }) {
         type="button"
         onClick={copy}
         disabled={state === 'working'}
-        className="rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-900 hover:bg-gray-100 disabled:opacity-50"
+        className="rounded border border-gray-300 bg-background px-2 py-0.5 text-xs text-gray-900 hover:bg-gray-100 disabled:opacity-50"
       >
         {state === 'copied' ? t.headJudge.copied : state === 'working' ? t.headJudge.gettingLink : t.headJudge.copyAnnouncerLink}
       </button>
