@@ -356,6 +356,19 @@ A tournament's site shows the form from Event Registration's Embed tab: an ifram
 - **Height**: the embed posts `{ type: "fft-registration-height", formId, height }` to the parent page; the snippet only accepts it from this site's origin.
 - **Tabs and donations**: `?tab=pay|donate|players` (on the embed or `/register/<form>`) opens on that tab. The Donate tab (Payment tab → Accept donations) needs no sign-in and records nothing: suggested amounts or the donor's own, then the ways to pay with a "· Donation" note. The parent page can switch tabs by posting `{ type: "fft-registration-tab", formId, tab }` to the iframe; the snippet does this for `#donate` / `#pay` / `#register` in the page address and for `fftRegistrationTab('donate')`, so a Donate button can be `<a href="#donate">`.
 
+### Registrations in a Google Sheet
+
+Event Registration's Registrations tab can link a Google Sheet. The app then writes the registrations into the sheet's `Registrations` tab after every change: a registration, a package, Paid, a withdrawal, a deletion, or a change to the form's questions. It uses the same columns as the CSV download (`web/lib/registration-export.ts`), with headers in the language of the staff member who linked it. The write runs after the action has answered (`after()`), one at a time per form, and replaces the whole tab in a single request (`web/lib/registration-sheet.ts`, `web/lib/google-sheets.ts`). It's one-way: edits made in that tab are written over. A daily cron (`/api/cron/registration-sheets`) writes every linked sheet of events not yet over, catching anything missed, such as changes made on the local server, which doesn't write sheets itself.
+
+The app writes as a Google service account, and organizers share their sheet with its address as Editor. One-time setup:
+
+1. In Google Cloud Console, create (or pick) a project and enable the **Google Sheets API**.
+2. Under **IAM & Admin → Service accounts**, create a service account (no roles needed), then **Keys → Add key → JSON**.
+3. Set `GOOGLE_SA_EMAIL` (the key's `client_email`) and `GOOGLE_SA_KEY` (its `private_key`, `
+` line breaks and all) in Vercel and `web/.env.local`.
+
+Without these two variables, the Registrations tab says Google Sheets isn't set up.
+
 # Running a local server at an event
 
 At an event the devices share a hotspot with only a weak link to the internet. The Head Judge runs the app on a laptop with its own Postgres; the judges' phones open the laptop's address and never touch the internet. The laptop syncs with Neon in the background.
@@ -442,7 +455,7 @@ Everything needed to move the project to a new owner, and to retire the old AWS 
 
 **Where the secrets live**
 
-- **Vercel environment variables** (Production): `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`; while the bridge runs, the AWS keys the SDK reads (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) and optionally `BRIDGE_AWS_REGION`.
+- **Vercel environment variables** (Production): `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` (Google Sheets for Event Registration); while the bridge runs, the AWS keys the SDK reads (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) and optionally `BRIDGE_AWS_REGION`.
 - **`web/.env.local`** on each developer machine: the same names, for local development.
 - **Settings page** (stored in the database's `app_settings` table, so they move with the database): Discord bot token, Anthropic API key, public site address, public API rate limits.
 - **Event laptops**: `web/.local/` holds the local database's address and password (see *Running a local server at an event*).

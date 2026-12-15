@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/bridge-reconcile",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/registration-sheets",
+      "schedule": "0 5 * * *"
     }
   ]
 }
