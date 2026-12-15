@@ -8,10 +8,10 @@ export const METHOD_TYPES = ['venmo', 'revolut', 'bank_co', 'bank_iban', 'paypal
 export type MethodType = (typeof METHOD_TYPES)[number];
 
 // Currencies a method can take. Venmo is always USD and a Colombian bank transfer COP.
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'CAD', 'MXN', 'AUD', 'CHF'] as const;
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'CAD', 'MXN', 'AUD', 'CHF', 'CZK'] as const;
 export const FIXED_CURRENCY: Partial<Record<MethodType, string>> = { venmo: 'USD', bank_co: 'COP' };
-// Paid in whole units (no cents).
-const WHOLE_UNITS = new Set(['COP']);
+// Paid in whole units (no cents): Colombian pesos, Czech crowns.
+const WHOLE_UNITS = new Set(['COP', 'CZK']);
 export const isWholeUnits = (currency: string) => WHOLE_UNITS.has(currency);
 
 export const ID_TYPES = ['CC', 'CE', 'NIT', 'PP'] as const;
@@ -215,7 +215,7 @@ export const methodAmount = (m: PaymentMethod, pkg: PaymentPackage | null) => am
 // The note sent with a payment, naming what it's for: "Worlds 2027 · Ann Lee · Full package".
 export const paymentNote = (event: string, player: string, pkg: string | null) => [event, player, pkg].filter(Boolean).join(' · ');
 
-// The amount as a link wants it: "120.00", or "450000" for COP.
+// The amount as a link wants it: "120.00", or "450000" for COP (whole units).
 const plainAmount = (amount: number, currency: string) => (WHOLE_UNITS.has(currency) ? String(Math.round(amount)) : amount.toFixed(2));
 
 // Opens Venmo (the app on a phone) ready to pay: payee, amount and note filled in.

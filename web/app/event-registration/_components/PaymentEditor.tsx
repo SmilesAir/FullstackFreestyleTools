@@ -168,7 +168,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
                     <input
                       type="number"
                       min={0}
-                      step={c === 'COP' ? 1000 : 1}
+                      step={c === 'COP' ? 1000 : c === 'CZK' ? 100 : 1}
                       value={p.prices[c] ?? ''}
                       onChange={(e) => {
                         const n = Number(e.target.value);
@@ -231,7 +231,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
                           return { ...d, amounts };
                         });
                       }}
-                      placeholder={c === 'COP' ? '20000, 50000, 100000' : '10, 25, 50'}
+                      placeholder={c === 'COP' ? '20000, 50000, 100000' : c === 'CZK' ? '250, 500, 1000' : '10, 25, 50'}
                       inputMode="decimal"
                       className="w-48 rounded border border-gray-300 px-2 py-1.5 text-sm"
                       maxLength={100}
