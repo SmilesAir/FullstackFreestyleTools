@@ -4,10 +4,20 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { formatDay, formatShortDateTime } from '@/lib/i18n/format';
-import { answerText, eventDays, type PublicForm } from '@/lib/registration';
+import { answerText, eventDays, type PublicForm, type Question } from '@/lib/registration';
 import type { Registration } from '@/lib/registration-queries';
+import { registrationRows } from '@/lib/registration-export';
 import { removeRegistration, setPackage, setPaid } from '@/lib/registration-actions';
-import { currenciesInUse, orderLines, orderTotal, packageCurrenciesOf, packagePrices, pricesText } from '@/lib/registration-payment';
+import {
+  balanceDue,
+  currenciesInUse,
+  formatMoney,
+  orderLines,
+  orderTotal,
+  packageCurrenciesOf,
+  packagePrices,
+  pricesText,
+} from '@/lib/registration-payment';
 import { INTL_LOCALE } from '@/lib/i18n/locales';
 
 type Filter = 'all' | 'paid' | 'unpaid';
@@ -34,6 +44,9 @@ export function RegistrationsTable({
   const words = { yes: tr.yes, no: tr.no, with: tr.withTeammates, looking: tr.lookingTag };
   const playerName = (id: string) => names[id] ?? '?';
   const dayName = (d: string) => formatDay(locale, d);
+  // An answer as text; the Package question's is the registration's package.
+  const answerOf = (q: Question, r: Registration) =>
+    q.type === 'package' ? r.packageName : answerText(q, r.answers, form.divisions, words, dayName, playerName);
   const shown = registrations.filter(
     (r) =>
       (filter === 'all' || (filter === 'paid') === r.paid) &&
@@ -46,10 +59,14 @@ export function RegistrationsTable({
   const currencies = currenciesInUse(form.payment.methods);
   const priced = form.questions.filter((q) => q.type === 'priced_checkboxes');
   const withTotal = priced.length > 0 || form.payment.packages.length > 0;
+  const linesOf = (r: Registration) => orderLines(form, r.answers, form.payment.packages.find((p) => p.id === r.packageId) ?? null);
   const owed = (r: Registration) => {
-    const lines = orderLines(form, r.answers, form.payment.packages.find((p) => p.id === r.packageId) ?? null);
+    const lines = linesOf(r);
     return pricesText(intl, Object.fromEntries(currencies.map((c) => [c, orderTotal(lines, c) ?? 0])), currencies);
   };
+  // Paid with an amount recorded: what's still owed since (negative: paid too much).
+  const balanceOf = (r: Registration) => (r.paid ? balanceDue(linesOf(r), r.paidAmount, r.paidCurrency) : null);
+  const stillOwes = (r: Registration) => (balanceOf(r) ?? 0) > 0;
 
   const totals = useMemo(() => {
     const divisionQ = form.questions.find((q) => q.type === 'divisions');
@@ -103,29 +120,8 @@ export function RegistrationsTable({
   }, [form, registrations, tr.noPackage, tr.types.priced_checkboxes]);
 
   const downloadCsv = () => {
-    const withPackages = form.payment.packages.length > 0 || registrations.some((r) => r.packageName);
-    const header = [
-      tr.name,
-      tr.email,
-      ...form.questions.map((q) => q.label),
-      tr.registeredAt,
-      ...(withPackages ? [tr.package] : []),
-      ...(withTotal ? [tr.totalDue] : []),
-      tr.paid,
-      tr.paymentNote,
-    ];
-    const rows = registrations.map((r) => [
-      r.name,
-      r.email ?? '',
-      ...form.questions.map((q) => answerText(q, r.answers, form.divisions, words, dayName, playerName)),
-      r.createdAt,
-      ...(withPackages ? [r.packageName] : []),
-      ...(withTotal ? [owed(r)] : []),
-      r.paid ? tr.yes : tr.no,
-      r.paymentNote,
-    ]);
     const cell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-    const csv = [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
+    const csv = registrationRows(form, registrations, names, tr, locale).map((row) => row.map(cell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -187,9 +183,9 @@ export function RegistrationsTable({
           </thead>
           <tbody className="divide-y divide-gray-200">
             {shown.map((r) => (
-              <tr key={r.id} className={r.paid ? '' : 'bg-amber-50/40'}>
+              <tr key={r.id} className={r.paid && !stillOwes(r) ? '' : 'bg-amber-50/40'}>
                 <td className="px-3 py-2 align-top">
-                  <PaidCell registration={r} form={form} />
+                  <PaidCell registration={r} form={form} balance={balanceOf(r)} />
                 </td>
                 {withTotal && <td className="px-3 py-2 align-top font-medium whitespace-nowrap">{owed(r)}</td>}
                 <td className="px-3 py-2 align-top">
@@ -198,7 +194,7 @@ export function RegistrationsTable({
                 </td>
                 {form.questions.map((q) => (
                   <td key={q.id} className="max-w-64 px-3 py-2 align-top whitespace-pre-line">
-                    {answerText(q, r.answers, form.divisions, words, dayName, playerName).replace(/; /g, '\n')}
+                    {answerOf(q, r).replace(/; /g, '\n')}
                   </td>
                 ))}
                 <td className="px-3 py-2 align-top whitespace-nowrap text-gray-500">
@@ -296,24 +292,40 @@ export function RegistrationsTable({
   );
 }
 
-// The Paid tick, with the package bought (picked by the player in the Pay tab, or set
-// here), a note (e.g. "PayPal 12 Mar", "Revolut, cash") and who marked it.
-function PaidCell({ registration: r, form }: { registration: Registration; form: PublicForm }) {
+// The Paid tick with the amount received, the package bought (picked by the player in the
+// Pay tab, or set here), a note (e.g. "PayPal 12 Mar", "Revolut, cash") and who marked it.
+// balance: what's still owed since the recorded payment (negative: paid too much; null:
+// not paid, or no amount recorded, or the total isn't priced in the currency paid).
+function PaidCell({ registration: r, form, balance }: { registration: Registration; form: PublicForm; balance: number | null }) {
   const tr = useT().eventRegistration;
   const locale = useLocale();
+  const intl = INTL_LOCALE[locale];
   const router = useRouter();
   const [note, setNote] = useState(r.paymentNote);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Entering the amount received: when ticking Paid, or editing it after.
+  const [entry, setEntry] = useState<{ amount: string; currency: string } | null>(null);
   const packages = form.payment.packages;
   const current = packages.find((p) => p.id === r.packageId) ?? null;
+  const currencies = [...new Set([...currenciesInUse(form.payment.methods), ...(r.paidCurrency ? [r.paidCurrency] : [])])];
 
-  const save = (paid: boolean, newNote: string) =>
+  const save = (paid: boolean, newNote: string, amount?: { value: number; currency: string }) =>
     startTransition(async () => {
-      const result = await setPaid(r.id, paid, newNote);
+      const result = await setPaid(r.id, paid, newNote, amount);
       setError(result.error);
+      if (!result.error) setEntry(null);
       router.refresh();
     });
+  // The amount box starts with what was recorded, else the registration's total in the
+  // first currency that has one.
+  const openEntry = () => {
+    if (r.paidAmount !== null && r.paidCurrency) return setEntry({ amount: String(r.paidAmount), currency: r.paidCurrency });
+    const lines = orderLines(form, r.answers, current);
+    const priced = currencies.find((c) => orderTotal(lines, c) !== null);
+    setEntry({ amount: priced ? String(orderTotal(lines, priced)) : '', currency: priced ?? currencies[0] });
+  };
+  const entered = entry ? Number(entry.amount.replace(',', '.')) : NaN;
   const savePackage = (packageId: string) =>
     startTransition(async () => {
       const result = await setPackage(r.id, packageId);
@@ -344,9 +356,67 @@ function PaidCell({ registration: r, form }: { registration: Registration; form:
         </div>
       )}
       <label className="flex items-center gap-1.5">
-        <input type="checkbox" checked={r.paid} disabled={pending} onChange={(e) => save(e.target.checked, note)} />
+        <input
+          type="checkbox"
+          checked={r.paid || !!entry}
+          disabled={pending}
+          // Ticking asks for the amount first; unticking clears it at once.
+          onChange={(e) => (e.target.checked ? openEntry() : entry && !r.paid ? setEntry(null) : save(false, note))}
+        />
         <span className={r.paid ? 'font-medium text-green-700' : 'text-amber-700'}>{r.paid ? tr.paid : tr.notPaid}</span>
       </label>
+      {entry ? (
+        <div className="flex flex-col gap-1 rounded border border-gray-200 p-1.5">
+          <span className="text-gray-500">{tr.amountPaid}</span>
+          <div className="flex gap-1">
+            <input
+              inputMode="decimal"
+              value={entry.amount}
+              onChange={(e) => setEntry({ ...entry, amount: e.target.value.replace(/[^\d.,]/g, '') })}
+              aria-label={tr.amountPaid}
+              className="w-24 rounded border border-gray-300 px-1.5 py-0.5"
+              autoFocus
+            />
+            <select value={entry.currency} onChange={(e) => setEntry({ ...entry, currency: e.target.value })} aria-label={tr.currencies} className="rounded border border-gray-300 px-1 py-0.5">
+              {currencies.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={pending || !entry.amount || !Number.isFinite(entered) || entered < 0}
+              onClick={() => save(true, note, { value: entered, currency: entry.currency })}
+              className="cursor-pointer rounded bg-green-700 px-2 py-0.5 text-white disabled:cursor-default disabled:opacity-50"
+            >
+              {tr.confirmPaid}
+            </button>
+            <button type="button" onClick={() => setEntry(null)} className="cursor-pointer text-gray-500 underline">
+              {tr.cancel}
+            </button>
+          </div>
+        </div>
+      ) : (
+        r.paid && (
+          <div className="flex flex-col">
+            <span>
+              {r.paidAmount !== null && r.paidCurrency ? (
+                tr.paidAmount(formatMoney(intl, r.paidAmount, r.paidCurrency))
+              ) : (
+                <span className="text-gray-500">{tr.paidNoAmount}</span>
+              )}{' '}
+              <button type="button" onClick={openEntry} className="cursor-pointer text-blue-700 underline">
+                {tr.editAmount}
+              </button>
+            </span>
+            {balance !== null && balance > 0 && r.paidCurrency && <span className="font-medium text-amber-700">{tr.stillOwes(formatMoney(intl, balance, r.paidCurrency))}</span>}
+            {balance !== null && balance < 0 && r.paidCurrency && <span className="text-blue-700">{tr.overpaid(formatMoney(intl, -balance, r.paidCurrency))}</span>}
+          </div>
+        )
+      )}
       <input
         value={note}
         onChange={(e) => setNote(e.target.value)}

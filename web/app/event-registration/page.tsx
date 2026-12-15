@@ -1,12 +1,15 @@
 import { getT } from '@/lib/i18n/server';
 import { getFormOrDraft, listRegistrationEvents, listRegistrations, playerNames } from '@/lib/registration-queries';
 import { divisionTeammates } from '@/lib/registration';
+import { getSheetLink } from '@/lib/registration-sheet';
+import { serviceAccountEmail, sheetsConfigured } from '@/lib/google-sheets';
 import { Tabs } from '@/app/_components/Tabs';
 import { EventPicker, type PickerEvent } from './_components/EventPicker';
 import { FormBuilder } from './_components/FormBuilder';
 import { RegistrationsTable } from './_components/RegistrationsTable';
 import { EmbedCode } from './_components/EmbedCode';
 import { PaymentEditor } from './_components/PaymentEditor';
+import { SheetSync } from './_components/SheetSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +27,7 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
   const loaded = selected ? await getFormOrDraft(selected.id) : null;
   const registrations = loaded?.saved ? await listRegistrations(loaded.form.id) : [];
   const names = loaded ? await playerNames(registrations.flatMap((r) => Object.values(divisionTeammates(loaded.form, r.answers)).flat())) : {};
+  const sheetLink = loaded?.saved ? await getSheetLink(loaded.form.id) : null;
   const activeTab: TabId = TABS.includes(tab as TabId) ? (tab as TabId) : 'form';
   const href = (id: TabId) => `/event-registration?event=${selected?.id}&tab=${id}`;
   // Copying another event's form changes ?copied=, remounting the tabs that hold it.
@@ -81,7 +85,14 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
                 id: 'registrations',
                 label: `${tr.tabRegistrations} (${registrations.length})`,
                 href: href('registrations'),
-                content: loaded.saved ? <RegistrationsTable form={loaded.form} registrations={registrations} names={names} /> : saveFirst,
+                content: loaded.saved ? (
+                  <div className="flex flex-col gap-5">
+                    <SheetSync formId={loaded.form.id} link={sheetLink} email={sheetsConfigured() ? serviceAccountEmail() : null} />
+                    <RegistrationsTable form={loaded.form} registrations={registrations} names={names} />
+                  </div>
+                ) : (
+                  saveFirst
+                ),
               },
             ]}
           />

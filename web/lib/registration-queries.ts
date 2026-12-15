@@ -205,6 +205,9 @@ export type Registration = {
   paidAt: string | null;
   paidByName: string | null;
   paymentNote: string;
+  // What staff recorded as received when ticking Paid (null: no amount recorded).
+  paidAmount: number | null;
+  paidCurrency: string | null;
   packageId: string | null; // picked in the Pay tab (or set by staff)
   packageName: string; // as it was when picked
   createdAt: string;
@@ -215,13 +218,14 @@ export type Registration = {
 type RegistrationRow = {
   id: string; name: string; email: string | null; player_id: string | null; answers: Answers;
   paid: boolean; paid_at: Date | null; paid_by_name: string | null; payment_note: string;
+  paid_amount: string | null; paid_currency: string | null;
   package_id: string | null; package_name: string;
   created_at: Date; updated_at: Date; discord_id: string | null;
 };
 
 const SELECT_REGISTRATION = `
   SELECT r.id, COALESCE(NULLIF(trim(concat_ws(' ', rp.first_name, rp.last_name)), ''), r.name) AS name,
-         r.email, r.player_id, r.answers, r.paid, r.paid_at, r.payment_note, r.package_id, r.package_name,
+         r.email, r.player_id, r.answers, r.paid, r.paid_at, r.payment_note, r.paid_amount, r.paid_currency, r.package_id, r.package_name,
          r.created_at, r.updated_at, ru.discord_id,
          COALESCE(NULLIF(trim(concat_ws(' ', pp.first_name, pp.last_name)), ''), pu.discord_username, pu.email) AS paid_by_name
   FROM registrations r
@@ -240,6 +244,8 @@ const toRegistration = (r: RegistrationRow): Registration => ({
   paidAt: r.paid_at?.toISOString() ?? null,
   paidByName: r.paid_by_name,
   paymentNote: r.payment_note,
+  paidAmount: r.paid_amount === null ? null : Number(r.paid_amount),
+  paidCurrency: r.paid_currency,
   packageId: r.package_id,
   packageName: r.package_name,
   createdAt: r.created_at.toISOString(),

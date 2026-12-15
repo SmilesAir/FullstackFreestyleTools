@@ -649,14 +649,22 @@ CREATE INDEX IF NOT EXISTS idx_registrations_form_id ON registrations(form_id);
 -- Payments (web/lib/registration-payment.ts): the packages players pick from and the ways
 -- to pay, shown in the form's Pay tab. Payment goes straight to the organizers (Venmo,
 -- Revolut, bank transfer, PayPal); the app only shows the details, amounts and notes.
--- payment: {packages: [{id, name, description, prices: {USD: 120, COP: 450000}}],
---           methods: [{id, type, currency, username, ..., feePercent, feeFixed, instructions}],
+-- payment: {packages: [{id, name, description, prices: {USD: 120, COP: 450000}}], packageCurrencies: [USD, COP],
+--           methods: [{id, type, currencies, username, ..., feePercent, feeFixed, instructions}],
 --           donations: {enabled, intro, amounts: {USD: [10, 25, 50]}}}  (the Donate tab: no sign-in, nothing recorded)
 ALTER TABLE registration_forms ADD COLUMN IF NOT EXISTS payment jsonb NOT NULL DEFAULT '{}';
 -- The package the player picked in the Pay tab (or staff set), by its id in the form's
 -- payment; package_name as it was then, so one renamed or removed later still reads right.
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS package_id text;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS package_name text NOT NULL DEFAULT '';
+-- What staff recorded as received when ticking Paid (null: ticked before amounts were
+-- kept); the player's total minus it is what's still owed.
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS paid_amount numeric;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS paid_currency text;
+-- A live copy of the registrations in a Google Sheet (web/lib/registration-sheet.ts),
+-- written by the app's service account after every change:
+-- {spreadsheetId, tab, locale, lastSyncedAt, lastError}; '{}' = no sheet linked.
+ALTER TABLE registration_forms ADD COLUMN IF NOT EXISTS sheet jsonb NOT NULL DEFAULT '{}';
 
 -- The Judging Trainer's Detailed Examples: YouTube videos of what each judge's buttons
 -- mean. section: a note type (lib/judging.ts), or 'difficulty' for the Difficulty judge's

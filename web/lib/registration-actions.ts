@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { getCurrentUserAccess } from './authz';
 import { pool } from './db';
-import { getT } from './i18n/server';
+import { getLocale, getT } from './i18n/server';
 import { dictionaries } from './i18n/dictionaries';
 import { isLocale } from './i18n/locales';
 import {
@@ -21,7 +21,7 @@ import {
   type RosterDivision,
   type TeammateInvite,
 } from './registration';
-import { cleanPayment, methodIncomplete, type PaymentSettings } from './registration-payment';
+import { CURRENCIES, cleanPayment, methodIncomplete, type PaymentSettings } from './registration-payment';
 import { createPlayerForAccount, linkPlayerToAccount, readNewPlayer } from './player-self-link';
 import {
   claimHandoff,
@@ -41,6 +41,8 @@ import {
   type Registrant,
   type Registration,
 } from './registration-queries';
+import { parseSpreadsheetId, serviceAccountEmail, SheetError, sheetsConfigured } from './google-sheets';
+import { SHEET_TAB, queueSheetSync, syncSheet, writeSheet } from './registration-sheet';
 
 export type ActionResult = { error: string | null };
 
@@ -60,31 +62,53 @@ async function staffOnly(): Promise<{ userId: string } | { error: string }> {
   return { userId: access.userId };
 }
 
-// The Form tab saves everything but the look; the Embed tab saves the look (saveStyle).
-export type FormSettings = { title: string; intro: string; isOpen: boolean; questions: Question[] };
+// The Form tab saves everything but the look and the ways to pay: the questions and the
+// packages (picked in its Package question). The Embed tab saves the look (saveStyle), the
+// Payment tab the ways to pay and donations (savePayment).
+export type FormSettings = {
+  title: string;
+  intro: string;
+  isOpen: boolean;
+  questions: Question[];
+  packages: PaymentSettings['packages'];
+  packageCurrencies: string[];
+};
 
 // Saves the event's form, making it on the first save.
 export async function saveForm(eventId: string, settings: FormSettings): Promise<ActionResult> {
   const staff = await staffOnly();
   if ('error' in staff) return staff;
   if (!isUuid(eventId)) return { error: 'Bad event' };
+  const t = (await getT()).eventRegistration;
   const questions = cleanQuestions(settings.questions);
-  if (questions.some((q) => !q.label)) return { error: (await getT()).eventRegistration.questionNeedsLabel };
+  if (questions.some((q) => !q.label)) return { error: t.questionNeedsLabel };
+  // The packages go into the stored payment, keeping its ways to pay and donations.
+  const stored = await pool.query<{ payment: unknown }>('SELECT payment FROM registration_forms WHERE event_id = $1', [eventId]);
+  const payment = cleanPayment({
+    ...cleanPayment(stored.rows[0]?.payment),
+    packages: settings.packages,
+    packageCurrencies: settings.packageCurrencies,
+  });
+  if (payment.packages.some((p) => !p.name)) return { error: t.packageNeedsName };
   const result = await pool.query(
-    `INSERT INTO registration_forms (event_id, title, intro, is_open, questions)
-     SELECT id, $2, $3, $4, $5 FROM events WHERE id = $1
+    `INSERT INTO registration_forms (event_id, title, intro, is_open, questions, payment)
+     SELECT id, $2, $3, $4, $5, $6 FROM events WHERE id = $1
      ON CONFLICT (event_id) DO UPDATE
        SET title = EXCLUDED.title, intro = EXCLUDED.intro, is_open = EXCLUDED.is_open,
-           questions = EXCLUDED.questions, updated_at = now()`,
+           questions = EXCLUDED.questions, payment = EXCLUDED.payment, updated_at = now()
+     RETURNING id`,
     [
       eventId,
       String(settings.title ?? '').trim().slice(0, 200),
       String(settings.intro ?? '').trim().slice(0, 4000),
       settings.isOpen === true,
       JSON.stringify(questions),
+      JSON.stringify(payment),
     ]
   );
-  if (!result.rowCount) return { error: (await getT()).eventRegistration.formNotFound };
+  if (!result.rowCount) return { error: t.formNotFound };
+  // The questions are the sheet's columns.
+  queueSheetSync(result.rows[0].id);
   revalidatePath('/event-registration');
   return { error: null };
 }
@@ -123,14 +147,17 @@ export async function saveStyle(formId: string, style: FormStyle): Promise<Actio
   return { error: null };
 }
 
-// The Payment tab: packages and ways to pay.
+// The Payment tab: ways to pay and donations. The packages are the Form tab's (saveForm):
+// the stored ones are kept.
 export async function savePayment(formId: string, payment: PaymentSettings): Promise<ActionResult> {
   const staff = await staffOnly();
   if ('error' in staff) return staff;
   if (!isUuid(formId)) return { error: 'Bad form' };
   const t = (await getT()).eventRegistration;
-  const clean = cleanPayment(payment);
-  if (clean.packages.some((p) => !p.name)) return { error: t.packageNeedsName };
+  const stored = await pool.query<{ payment: unknown }>('SELECT payment FROM registration_forms WHERE id = $1', [formId]);
+  if (!stored.rows[0]) return { error: t.formNotFound };
+  const kept = cleanPayment(stored.rows[0].payment);
+  const clean = cleanPayment({ ...payment, packages: kept.packages, packageCurrencies: kept.packageCurrencies });
   const incomplete = clean.methods.find(methodIncomplete);
   if (incomplete) return { error: t.methodNeedsDetails(t.methodNames[incomplete.type]) };
   const result = await pool.query('UPDATE registration_forms SET payment = $2, updated_at = now() WHERE id = $1', [formId, JSON.stringify(clean)]);
@@ -160,24 +187,46 @@ export async function setPackage(registrationId: string, packageId: string): Pro
   if (!rows[0] || !(await writePackage(rows[0].form_id, 'id = $4', [registrationId], String(packageId ?? '')))) {
     return { error: (await getT()).eventRegistration.formNotFound };
   }
+  queueSheetSync(rows[0].form_id);
   revalidatePath('/event-registration');
   return { error: null };
 }
 
-// Marks a registration paid (keeping who first marked it, and when) or not paid.
-export async function setPaid(registrationId: string, paid: boolean, note: string): Promise<ActionResult> {
+// Marks a registration paid (keeping who first marked it, and when) with the amount
+// received, or not paid (clearing it). Called again while paid, it changes the amount or
+// note. No amount given (or not a known currency): the one recorded stays.
+export async function setPaid(
+  registrationId: string,
+  paid: boolean,
+  note: string,
+  amount?: { value: number; currency: string } | null
+): Promise<ActionResult> {
   const staff = await staffOnly();
   if ('error' in staff) return staff;
   if (!isUuid(registrationId)) return { error: 'Bad registration' };
-  await pool.query(
+  const value = Number(amount?.value);
+  const valid = !!amount && Number.isFinite(value) && value >= 0 && CURRENCIES.includes(amount.currency as never);
+  const updated = await pool.query<{ form_id: string }>(
     `UPDATE registrations
      SET paid_at = CASE WHEN NOT $2 THEN NULL WHEN paid THEN paid_at ELSE now() END,
          paid_by = CASE WHEN NOT $2 THEN NULL WHEN paid THEN paid_by ELSE $4::uuid END,
+         paid_amount = CASE WHEN NOT $2 THEN NULL WHEN $5 THEN $6::numeric ELSE paid_amount END,
+         paid_currency = CASE WHEN NOT $2 THEN NULL WHEN $5 THEN $7 ELSE paid_currency END,
          paid = $2,
          payment_note = $3
-     WHERE id = $1`,
-    [registrationId, paid === true, String(note ?? '').trim().slice(0, 500), staff.userId]
+     WHERE id = $1
+     RETURNING form_id`,
+    [
+      registrationId,
+      paid === true,
+      String(note ?? '').trim().slice(0, 500),
+      staff.userId,
+      valid,
+      valid ? Math.round(Math.min(value, 1e9) * 100) / 100 : null,
+      valid ? amount.currency : null,
+    ]
   );
+  queueSheetSync(updated.rows[0]?.form_id);
   revalidatePath('/event-registration');
   return { error: null };
 }
@@ -186,9 +235,57 @@ export async function removeRegistration(registrationId: string): Promise<Action
   const staff = await staffOnly();
   if ('error' in staff) return staff;
   if (!isUuid(registrationId)) return { error: 'Bad registration' };
-  await pool.query('DELETE FROM registrations WHERE id = $1', [registrationId]);
+  const deleted = await pool.query<{ form_id: string }>('DELETE FROM registrations WHERE id = $1 RETURNING form_id', [registrationId]);
+  queueSheetSync(deleted.rows[0]?.form_id);
   revalidatePath('/event-registration');
   return { error: null };
+}
+
+// The Registrations tab's Google Sheet: linking writes the registrations into it at
+// once, so a sheet that isn't shared with the service account is refused there and
+// then, and never saved. The language is the staff member's, for the headers.
+export async function linkSheet(formId: string, urlOrId: string): Promise<ActionResult> {
+  const staff = await staffOnly();
+  if ('error' in staff) return staff;
+  if (!isUuid(formId)) return { error: 'Bad form' };
+  const t = (await getT()).eventRegistration;
+  if (!sheetsConfigured()) return { error: t.sheetNotConfigured };
+  const spreadsheetId = parseSpreadsheetId(urlOrId);
+  if (!spreadsheetId) return { error: t.sheetBadLink };
+  if (!(await getForm(formId))) return { error: t.formNotFound };
+  const link = { spreadsheetId, tab: SHEET_TAB, locale: await getLocale() };
+  try {
+    await writeSheet(formId, link);
+  } catch (e) {
+    const code = e instanceof SheetError ? e.code : 'other';
+    return { error: t.sheetErrors[code](serviceAccountEmail() ?? '') };
+  }
+  await pool.query('UPDATE registration_forms SET sheet = $2 WHERE id = $1', [
+    formId,
+    JSON.stringify({ ...link, lastSyncedAt: new Date().toISOString(), lastError: null }),
+  ]);
+  revalidatePath('/event-registration');
+  return { error: null };
+}
+
+// Stops writing to the sheet; what's in it stays.
+export async function unlinkSheet(formId: string): Promise<ActionResult> {
+  const staff = await staffOnly();
+  if ('error' in staff) return staff;
+  if (!isUuid(formId)) return { error: 'Bad form' };
+  await pool.query(`UPDATE registration_forms SET sheet = '{}' WHERE id = $1`, [formId]);
+  revalidatePath('/event-registration');
+  return { error: null };
+}
+
+// The Sync now button: writes the sheet and waits for it.
+export async function syncSheetNow(formId: string): Promise<ActionResult> {
+  const staff = await staffOnly();
+  if ('error' in staff) return staff;
+  if (!isUuid(formId)) return { error: 'Bad form' };
+  const error = await syncSheet(formId);
+  revalidatePath('/event-registration');
+  return { error: error ? (await getT()).eventRegistration.sheetErrors[error](serviceAccountEmail() ?? '') : null };
 }
 
 // ---- Players (the embed and /register/<form>)
@@ -332,6 +429,10 @@ export async function submitRegistration(
     else delete answers[lookingKey(divisionQuestion.id)];
   }
   if (missing.length) return { error: t.answerRequired, missing };
+  // The package picked is the registration's own, not an answer.
+  const packageQuestion = form.questions.find((q) => q.type === 'package');
+  const pickedPackage = packageQuestion && typeof answers[packageQuestion.id] === 'string' ? (answers[packageQuestion.id] as string) : null;
+  if (packageQuestion) delete answers[packageQuestion.id];
 
   await pool.query(
     `INSERT INTO registrations (form_id, user_id, player_id, name, email, answers)
@@ -341,23 +442,26 @@ export async function submitRegistration(
            email = EXCLUDED.email, updated_at = now()`,
     [form.id, userId, registrant.playerId, registrant.name, registrant.email, JSON.stringify(answers)]
   );
+  if (pickedPackage) await writePackage(form.id, 'user_id = $4', [userId], pickedPackage);
   // With a single package there's nothing to pick: it's theirs.
-  if (form.payment.packages.length === 1) {
+  else if (form.payment.packages.length === 1) {
     await writePackage(form.id, 'user_id = $4 AND package_id IS NULL', [userId], form.payment.packages[0].id);
   }
+  queueSheetSync(form.id);
   revalidatePath('/event-registration');
   return { error: null, registration: await getMyRegistration(form.id, userId) };
 }
 
-// The Pay tab: the player picks their package. Not once staff have marked them paid
-// (then the organizers change it); allowed after the form closes, to pay late.
+// The Pay tab: the player picks their package, also after the form closes (to pay late)
+// and after paying (the Pay tab then asks for the difference).
 export async function choosePackage(formId: string, token: string | null, packageId: string, locale?: string): Promise<SubmitResult> {
   const t = await formText(locale);
   const userId = isUuid(formId) ? await caller(formId, token) : null;
   if (!userId) return { error: t.signInToRegister };
-  const changed = await writePackage(formId, 'user_id = $4 AND NOT paid', [userId], String(packageId ?? ''));
+  const changed = await writePackage(formId, 'user_id = $4', [userId], String(packageId ?? ''));
   const registration = await getMyRegistration(formId, userId);
-  if (!changed) return { error: registration?.paid ? t.packageLocked : t.formNotFound, registration };
+  if (!changed) return { error: t.formNotFound, registration };
+  queueSheetSync(formId);
   revalidatePath('/event-registration');
   return { error: null, registration };
 }
@@ -369,6 +473,7 @@ export async function withdrawRegistration(formId: string, token: string | null,
   if (!userId) return { error: t.signInToRegister };
   const result = await pool.query('DELETE FROM registrations WHERE form_id = $1 AND user_id = $2 AND NOT paid', [formId, userId]);
   if (!result.rowCount) return { error: t.cantWithdrawPaid };
+  queueSheetSync(formId);
   revalidatePath('/event-registration');
   return { error: null };
 }

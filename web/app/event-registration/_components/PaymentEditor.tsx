@@ -13,11 +13,9 @@ import {
   currenciesInUse,
   isWholeUnits,
   newMethod,
-  newPaymentId,
   type MethodType,
   type PaymentDonations,
   type PaymentMethod,
-  type PaymentPackage,
   type PaymentSettings,
 } from '@/lib/registration-payment';
 import { savePayment, type MyRegistrationState } from '@/lib/registration-actions';
@@ -47,8 +45,8 @@ const parseAmounts = (text: string, currency: string) =>
 export function PaymentEditor({ form }: { form: PublicForm }) {
   const tr = useT().eventRegistration;
   const router = useRouter();
-  const [packages, setPackages] = useState<PaymentPackage[]>(form.payment.packages);
-  const [packageCurrencies, setPackageCurrencies] = useState<string[]>(form.payment.packageCurrencies);
+  // The packages are the Form tab's: here only for the preview (saving keeps the stored ones).
+  const { packages, packageCurrencies } = form.payment;
   const [methods, setMethods] = useState<PaymentMethod[]>(form.payment.methods);
   const [donations, setDonations] = useState<PaymentDonations>(form.payment.donations);
   // The suggested amounts as typed, per currency (parsed into donations as they change).
@@ -61,10 +59,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
   const payment: PaymentSettings = useMemo(() => ({ packages, packageCurrencies, methods, donations }), [packages, packageCurrencies, methods, donations]);
   const dirty = JSON.stringify(payment) !== savedJson;
   const currencies = currenciesInUse(methods);
-  // What the packages are priced in: as ticked, else (none ticked yet) the ways to pay's.
-  const pricedIn = packageCurrencies.length ? packageCurrencies : currencies;
 
-  const updatePackage = (id: string, change: Partial<PaymentPackage>) => setPackages((ps) => ps.map((p) => (p.id === id ? { ...p, ...change } : p)));
   const updateMethod = (id: string, change: Partial<PaymentMethod>) => setMethods((ms) => ms.map((m) => (m.id === id ? { ...m, ...change } : m)));
   const addMethod = (type: MethodType) =>
     setMethods((ms) => {
@@ -81,8 +76,6 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
       if (result.error) return setMessage({ error: true, text: result.error });
       const clean = cleanPayment(payment);
       setSavedJson(JSON.stringify(clean));
-      setPackages(clean.packages);
-      setPackageCurrencies(clean.packageCurrencies);
       setMethods(clean.methods);
       setDonations(clean.donations);
       setMessage({ error: false, text: tr.saved });
@@ -97,7 +90,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
       registrant: { playerId: 'preview', name: tr.previewName, email: null },
       registration: {
         id: 'preview', name: tr.previewName, email: null, playerId: 'preview', answers: {}, paid: false, paidAt: null,
-        paidByName: null, paymentNote: '', packageId: null, packageName: '', createdAt: now, updatedAt: now, discordId: null,
+        paidByName: null, paymentNote: '', paidAmount: null, paidCurrency: null, packageId: null, packageName: '', createdAt: now, updatedAt: now, discordId: null,
       },
       invites: [],
       names: {},
@@ -147,60 +140,9 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
           </div>
         </section>
 
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-1">
           <h2 className="text-sm font-semibold">{tr.packages}</h2>
-          <p className="-mt-2 text-xs text-gray-500">{tr.packagesHelp}</p>
-          <div className="flex flex-col gap-1 text-xs text-gray-600">
-            {tr.currencies}
-            <CurrencyPicker value={pricedIn} onChange={setPackageCurrencies} label={tr.currencies} />
-            <span className="text-gray-500">{tr.pricesHelp(currencies.join(', '))}</span>
-          </div>
-          {packages.length === 0 && <p className="rounded border border-dashed border-gray-300 p-4 text-sm text-gray-500">{tr.noPackages}</p>}
-          {packages.map((p, i) => (
-            <div key={p.id} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
-              <div className="flex items-center gap-2">
-                <input value={p.name} onChange={(e) => updatePackage(p.id, { name: e.target.value })} placeholder={tr.packageName} aria-label={tr.packageName} className={`${input} font-medium`} maxLength={100} />
-                {mover(i, packages.length, (by) => setPackages((ps) => moveItem(ps, i, by)), () => setPackages((ps) => ps.filter((x) => x.id !== p.id)), tr.removePackage)}
-              </div>
-              <textarea
-                value={p.description}
-                onChange={(e) => updatePackage(p.id, { description: e.target.value })}
-                placeholder={tr.packageDescription}
-                aria-label={tr.packageDescription}
-                rows={2}
-                className={`${input} text-xs`}
-                maxLength={1000}
-              />
-              <div className="flex flex-wrap gap-3">
-                {pricedIn.map((c) => (
-                  <label key={c} className="flex flex-col gap-1 text-xs text-gray-600">
-                    {tr.price(c)}
-                    <input
-                      type="number"
-                      min={0}
-                      step={c === 'COP' ? 1000 : c === 'CZK' ? 100 : 1}
-                      value={p.prices[c] ?? ''}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        const prices = { ...p.prices };
-                        if (e.target.value && n > 0) prices[c] = n;
-                        else delete prices[c];
-                        updatePackage(p.id, { prices });
-                      }}
-                      className="w-32 rounded border border-gray-300 px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setPackages((ps) => [...ps, { id: newPaymentId(), name: '', description: '', prices: {} }])}
-            className="cursor-pointer self-start rounded border border-gray-300 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50"
-          >
-            {tr.addPackage}
-          </button>
+          <p className="text-xs text-gray-500">{tr.packagesOnFormTab}</p>
         </section>
 
         <section className="flex flex-col gap-3">

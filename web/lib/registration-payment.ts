@@ -280,16 +280,31 @@ export function orderLines(form: Pick<PublicForm, 'questions'>, answers: Answers
   return lines;
 }
 
-// What the lines add up to in a currency: null when one of them isn't priced in it
-// (a free line, with no prices at all, adds nothing), or when there's nothing to pay.
-export function orderTotal(lines: OrderLine[], currency: string): number | null {
+// What the lines add up to in a currency (0 when all are free): null when one of them
+// isn't priced in it (a free line, with no prices at all, adds nothing).
+export function orderSum(lines: OrderLine[], currency: string): number | null {
   let total = 0;
   for (const l of lines) {
     if (!Object.keys(l.prices).length) continue;
     if (!l.prices[currency]) return null;
     total += l.prices[currency];
   }
-  return total > 0 ? Math.round(total * 100) / 100 : null;
+  return Math.round(total * 100) / 100;
+}
+
+// The same, null also when there's nothing to pay.
+export function orderTotal(lines: OrderLine[], currency: string): number | null {
+  const sum = orderSum(lines, currency);
+  return sum ? sum : null;
+}
+
+// What's still owed after a recorded payment: the total in the currency paid minus the
+// amount (negative: paid too much). Null without a recorded amount, or when the total
+// isn't priced in that currency.
+export function balanceDue(lines: OrderLine[], paidAmount: number | null, paidCurrency: string | null): number | null {
+  if (paidAmount === null || !paidCurrency) return null;
+  const sum = orderSum(lines, paidCurrency);
+  return sum === null ? null : Math.round((sum - paidAmount) * 100) / 100;
 }
 
 // Prices by currency in the currencies in use: "€15 · 400 Kč".

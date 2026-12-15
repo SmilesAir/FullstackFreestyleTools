@@ -6,17 +6,18 @@ import { useLocale, useT } from '@/lib/i18n/client';
 import { INTL_LOCALE } from '@/lib/i18n/locales';
 import type { Answers, PublicForm } from '@/lib/registration';
 import type { Registration } from '@/lib/registration-queries';
+import { PackageChoices } from './PackageChoices';
 import {
   CURRENCIES,
   currenciesInUse,
   amountFor,
+  balanceDue,
   formatIban,
   formatMoney,
   orderLines,
   orderTotal,
   pricesText,
   packageCurrenciesOf,
-  packagePrices,
   paymentNote,
   paypalLink,
   revolutLink,
@@ -57,7 +58,7 @@ export function PayView({
   const { packages, methods } = form.payment;
   const currencies = currenciesInUse(methods);
   const pkg = packages.find((p) => p.id === selectedId) ?? null;
-  const locked = !!registration?.paid;
+  const hasPackageQuestion = form.questions.some((q) => q.type === 'package');
   const note = paymentNote(form.title || form.eventName, playerName, pkg?.name ?? null);
   const lines = orderLines(form, answers, pkg);
   const registered = !!registration || preview;
@@ -68,43 +69,44 @@ export function PayView({
     (c) => currencies.includes(c) || packageCurrenciesOf(form.payment).includes(c) || form.questions.some((q) => q.currencies.includes(c))
   );
   const totals = pricesText(intl, Object.fromEntries(shown.map((c) => [c, due(c) ?? 0])), shown);
+  // Once paid with an amount recorded: what's still owed (or, negative, paid too much),
+  // in the currency paid. Null: settled as far as the app can tell.
+  const paidCurrency = registration?.paidCurrency ?? '';
+  const balance = registration?.paid ? balanceDue(lines, registration.paidAmount, registration.paidCurrency) : null;
+  const owed = balance !== null && balance > 0 ? balance : null;
+  const inPaidCurrency = (n: number) => formatMoney(intl, n, paidCurrency);
 
   return (
     <div className="flex flex-col gap-5">
-      {registration?.paid ? (
+      {registration?.paid && owed !== null ? (
+        <p className="rounded border border-amber-600 p-3 text-sm text-amber-600">{tr.paidSoFar(inPaidCurrency(registration.paidAmount ?? 0), inPaidCurrency(owed))}</p>
+      ) : registration?.paid && balance !== null && balance < 0 ? (
+        <p className="rounded border border-[var(--accent)] p-3 text-sm">{tr.overpaidPlayer(inPaidCurrency(-balance))}</p>
+      ) : registration?.paid ? (
         <p className="rounded border border-green-600 p-3 text-sm text-green-600">✓ {tr.paidFor(registration.packageName)}</p>
       ) : (
         <p className="text-sm">{tr.payIntro}</p>
       )}
 
-      {packages.length > 0 && (
-        <fieldset className="flex flex-col gap-2" disabled={locked || pending}>
+      {/* With a Package question the package is picked while registering; else here. */}
+      {packages.length > 0 && !hasPackageQuestion && (
+        <fieldset className="flex flex-col gap-2" disabled={pending}>
           <legend className="mb-2 text-sm font-medium">{tr.packageHeading}</legend>
-          {packages.map((p) => (
-            <label
-              key={p.id}
-              className={`flex cursor-pointer items-start gap-3 rounded border p-3 text-sm ${
-                p.id === selectedId ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--line)]'
-              } ${locked ? 'cursor-default opacity-80' : ''}`}
-            >
-              <input type="radio" name="package" checked={p.id === selectedId} onChange={() => onChoose(p.id)} className="mt-1 accent-[var(--accent)]" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="font-medium">{packagePrices(intl, p, packageCurrenciesOf(form.payment))}</span>
-                </span>
-                {p.description && <span className="whitespace-pre-line text-xs text-[var(--muted)]">{p.description}</span>}
-              </span>
-            </label>
-          ))}
-          {locked && <p className="text-xs text-[var(--muted)]">{tr.packageLocked}</p>}
+          <PackageChoices payment={form.payment} selectedId={selectedId} onChoose={onChoose} name="package" />
         </fieldset>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {registered && lines.length > 0 && (
         <section className="flex flex-col gap-1 rounded border border-[var(--line)] p-3 text-sm">
-          <h3 className="mb-1 font-medium">{tr.yourOrder}</h3>
+          <h3 className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
+            {tr.yourOrder}
+            {hasPackageQuestion && onGoRegister && (
+              <button type="button" onClick={onGoRegister} className="cursor-pointer text-xs font-normal text-[var(--accent)] underline">
+                {tr.changePackage}
+              </button>
+            )}
+          </h3>
           <ul className="flex flex-col gap-1">
             {lines.map((l, i) => (
               <li key={i} className="flex flex-wrap justify-between gap-x-3">
@@ -132,12 +134,13 @@ export function PayView({
           )}
         </div>
       ) : (
-        !registration?.paid &&
+        // Not paid yet: the whole total. Paid but still owing: the rest, in the currency paid.
+        (!registration?.paid || owed !== null) &&
         methods.length > 0 && (
           <div className="flex flex-col gap-3">
-            {packages.length > 0 && !pkg && <p className="text-sm text-[var(--muted)]">{tr.pickPackage}</p>}
-            {methods.map((m) => (
-              <MethodCard key={m.id} method={m} priceFor={due} note={note} />
+            {!registration?.paid && packages.length > 0 && !pkg && <p className="text-sm text-[var(--muted)]">{tr.pickPackage}</p>}
+            {(owed === null ? methods : methods.filter((m) => m.currencies.includes(paidCurrency))).map((m) => (
+              <MethodCard key={m.id} method={m} priceFor={owed === null ? due : (c) => (c === paidCurrency ? owed : null)} note={note} />
             ))}
             <p className="text-xs text-[var(--muted)]">{tr.addNote}</p>
           </div>

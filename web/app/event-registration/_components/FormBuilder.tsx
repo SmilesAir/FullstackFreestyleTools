@@ -17,6 +17,7 @@ import {
 import { copyFormFrom, saveForm, type MyRegistrationState } from '@/lib/registration-actions';
 import { currenciesInUse, isWholeUnits } from '@/lib/registration-payment';
 import { CurrencyPicker } from './CurrencyPicker';
+import { PackagesEditor } from './PackagesEditor';
 import { RegistrationForm } from '@/app/_components/registration/RegistrationForm';
 import { EventOptions, type PickerEvent } from './EventPicker';
 
@@ -42,12 +43,23 @@ export function FormBuilder({
   const [title, setTitle] = useState(form.title);
   const [intro, setIntro] = useState(form.intro);
   const [isOpen, setIsOpen] = useState(form.isOpen);
-  const [questions, setQuestions] = useState<Question[]>(form.questions);
-  const [savedJson, setSavedJson] = useState(() => (hasForm ? JSON.stringify([form.title, form.intro, form.isOpen, form.questions]) : ''));
+  // Packages are picked in the form's Package question. A form with packages from before
+  // that (set on the Payment tab) gets the question added, to save.
+  const needsPackageQuestion = form.payment.packages.length > 0 && !form.questions.some((q) => q.type === 'package');
+  const [questions, setQuestions] = useState<Question[]>(() =>
+    needsPackageQuestion
+      ? [...form.questions, { id: newQuestionId(), type: 'package', label: tr.presets.package, help: '', required: true, options: [], currencies: [], prices: {} }]
+      : form.questions
+  );
+  const [packages, setPackages] = useState(form.payment.packages);
+  const [packageCurrencies, setPackageCurrencies] = useState(form.payment.packageCurrencies);
+  const [savedJson, setSavedJson] = useState(() =>
+    hasForm ? JSON.stringify([form.title, form.intro, form.isOpen, form.questions, form.payment.packages, form.payment.packageCurrencies]) : ''
+  );
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const current = JSON.stringify([title, intro, isOpen, questions]);
+  const current = JSON.stringify([title, intro, isOpen, questions, packages, packageCurrencies]);
   // Extras start out priced in the currencies of the Payment tab's ways to pay (as saved there).
   const currencies = currenciesInUse(form.payment.methods);
   const dirty = current !== savedJson;
@@ -70,23 +82,26 @@ export function FormBuilder({
       type: PRESET_TYPES[key],
       label: tr.presets[key],
       help: '',
-      required: key === 'divisions',
+      required: key === 'divisions' || key === 'package',
       options: key === 'meals' ? [tr.lunch, tr.dinner] : [],
       currencies: [],
       prices: {},
     });
-  const presetAdded = (key: PresetKey) => questions.some((q) => q.type === PRESET_TYPES[key] && q.label === tr.presets[key]);
+  const presetAdded = (key: PresetKey) => questions.some((q) => q.type === PRESET_TYPES[key] && (key === 'package' || q.label === tr.presets[key]));
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveForm(form.eventId, { title, intro, isOpen, questions });
+      const result = await saveForm(form.eventId, { title, intro, isOpen, questions, packages, packageCurrencies });
       if (result.error) return setMessage({ error: true, text: result.error });
       setSavedJson(current);
       setMessage({ error: false, text: tr.saved });
       router.refresh();
     });
 
-  const preview = useMemo<PublicForm>(() => ({ ...form, title, intro, isOpen: true, questions }), [form, title, intro, questions]);
+  const preview = useMemo<PublicForm>(
+    () => ({ ...form, title, intro, isOpen: true, questions, payment: { ...form.payment, packages, packageCurrencies } }),
+    [form, title, intro, questions, packages, packageCurrencies]
+  );
   const previewState = useMemo<MyRegistrationState>(
     () => ({ signedIn: true, registrant: { playerId: 'preview', name: tr.previewName, email: null }, registration: null, invites: [], names: {} }),
     [tr.previewName]
@@ -102,7 +117,14 @@ export function FormBuilder({
         <div className="flex flex-col gap-1">
           <span className="px-2 text-xs font-medium tracking-wide text-gray-500 uppercase">{tr.readyMade}</span>
           {PRESET_KEYS.map((key) => (
-            <button key={key} type="button" onClick={() => addPreset(key)} className={addRow}>
+            <button
+              key={key}
+              type="button"
+              onClick={() => addPreset(key)}
+              // One Package question per form.
+              disabled={key === 'package' && presetAdded(key)}
+              className={`${addRow} disabled:cursor-default disabled:hover:bg-transparent`}
+            >
               <span className="text-sm text-blue-700">
                 + {tr.presets[key]}
                 {presetAdded(key) && <span className="ml-1 text-xs text-green-700">✓</span>}
@@ -132,6 +154,7 @@ export function FormBuilder({
           <CopyFromEvent eventId={form.eventId} sources={copySources} hasForm={hasForm} registeredCount={registeredCount} dirty={dirty} />
         )}
         {!hasForm && <p className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">{tr.newFormNote}</p>}
+        {needsPackageQuestion && dirty && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr.packageQuestionAdded}</p>}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={isOpen} onChange={(e) => setIsOpen(e.target.checked)} />
           <span className="font-medium">{tr.openForRegistration}</span>
@@ -162,6 +185,17 @@ export function FormBuilder({
               onChange={(change) => update(q.id, change)}
               onMove={(by) => move(i, by)}
               onRemove={() => setQuestions((qs) => qs.filter((x) => x.id !== q.id))}
+              packagesEditor={
+                <PackagesEditor
+                  packages={packages}
+                  currencies={packageCurrencies}
+                  waysToPay={currencies}
+                  onChange={(c) => {
+                    if (c.packages) setPackages(c.packages);
+                    if (c.packageCurrencies) setPackageCurrencies(c.packageCurrencies);
+                  }}
+                />
+              }
             />
           ))}
         </div>
@@ -287,6 +321,7 @@ function QuestionEditor({
   onChange,
   onMove,
   onRemove,
+  packagesEditor,
 }: {
   q: Question;
   currencies: string[];
@@ -296,6 +331,7 @@ function QuestionEditor({
   onChange: (change: Partial<Question>) => void;
   onMove: (by: number) => void;
   onRemove: () => void;
+  packagesEditor: React.ReactNode; // the Package question's
 }) {
   const tr = useT().eventRegistration;
   const input = 'w-full rounded border border-gray-300 px-2 py-1.5 text-sm';
@@ -312,7 +348,8 @@ function QuestionEditor({
           className="rounded border border-gray-300 px-2 py-1 text-xs"
           aria-label={tr.questionType}
         >
-          {QUESTION_TYPES.map((type) => (
+          {/* Package only as the ready-made question (one per form). */}
+          {QUESTION_TYPES.filter((type) => type !== 'package' || q.type === 'package').map((type) => (
             <option key={type} value={type}>
               {tr.types[type]}
             </option>
@@ -353,6 +390,7 @@ function QuestionEditor({
       />
       <input value={q.help} onChange={(e) => onChange({ help: e.target.value })} placeholder={tr.helpText} className={`${input} text-xs`} maxLength={1000} />
       {q.type === 'priced_checkboxes' && <PricedOptions q={q} currencies={currencies} onChange={onChange} />}
+      {q.type === 'package' && packagesEditor}
       {TYPES_WITH_OPTIONS.includes(q.type) && q.type !== 'priced_checkboxes' && (
         <label className="flex flex-col gap-1 text-xs text-gray-600">
           {q.type === 'meals' ? tr.mealOptions : tr.choices}

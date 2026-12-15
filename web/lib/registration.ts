@@ -6,7 +6,8 @@
 //   when the form also has a `divisions` question)
 // - meals: once for each day of the event, ticking options such as Lunch / Dinner
 // A priced_checkboxes question sells extras (T-shirt, banquet…): each option has a price,
-// added to the package's in the Pay tab.
+// added to the package's in the Pay tab. A package question (one per form) picks the
+// registration's package from the form's packages (kept on the registration, not in answers).
 
 import { CURRENCIES, type PaymentSettings } from './registration-payment';
 
@@ -27,6 +28,7 @@ export const QUESTION_TYPES = [
   'per_division_text',
   'per_division_yesno',
   'meals',
+  'package',
 ] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
@@ -83,13 +85,14 @@ export type Answers = Record<string, AnswerValue>;
 
 // The ready-made questions. Their labels (and the meals' options) come from the
 // dictionary, in the language of whoever adds them (t.eventRegistration.presets).
-export const PRESET_KEYS = ['arrive', 'leave', 'divisions', 'meals'] as const;
+export const PRESET_KEYS = ['arrive', 'leave', 'divisions', 'meals', 'package'] as const;
 export type PresetKey = (typeof PRESET_KEYS)[number];
 export const PRESET_TYPES: Record<PresetKey, QuestionType> = {
   arrive: 'date',
   leave: 'date',
   divisions: 'divisions',
   meals: 'meals',
+  package: 'package',
 };
 
 export const newQuestionId = () => Math.random().toString(36).slice(2, 10);
@@ -109,6 +112,8 @@ export function cleanQuestions(raw: unknown): Question[] {
     const type = r.type as QuestionType;
     const id = typeof r.id === 'string' && /^[a-z0-9]{1,20}$/i.test(r.id) ? r.id : null;
     if (!id || seen.has(id) || !QUESTION_TYPES.includes(type)) continue;
+    // One package question per form.
+    if (type === 'package' && out.some((x) => x.type === 'package')) continue;
     seen.add(id);
     const options = Array.isArray(r.options)
       ? r.options
@@ -297,6 +302,13 @@ export function cleanAnswers(form: PublicForm, raw: unknown): { answers: Answers
         const s = yesNo(v);
         if (s) answers[q.id] = s;
         answered = !!s;
+        break;
+      }
+      case 'package': {
+        // A package id from the form's; saved onto the registration, not with the answers.
+        const s = str(v);
+        answered = form.payment.packages.some((p) => p.id === s);
+        if (answered) answers[q.id] = s;
         break;
       }
       case 'choice': {

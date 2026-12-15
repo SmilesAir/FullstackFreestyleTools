@@ -22,6 +22,7 @@ import type { PlayerOption } from '@/lib/registration-queries';
 import { canDonate, hasPayment, pricesText } from '@/lib/registration-payment';
 import { INTL_LOCALE } from '@/lib/i18n/locales';
 import { PayView } from './PayView';
+import { PackageChoices } from './PackageChoices';
 import { DonateView } from './DonateView';
 import { PlayerSetup } from './PlayerSetup';
 import {
@@ -83,7 +84,7 @@ export function RegistrationForm({
   const [editing, setEditing] = useState(!initial.registration);
   // The answers to edit: as saved, plus the divisions and teammates of anyone who named
   // this player as their teammate (applyInvites).
-  const [answers, setAnswers] = useState<Answers>(() => applyInvites(form, initial.registration?.answers ?? {}, initial.invites).answers);
+  const [answers, setAnswers] = useState<Answers>(() => withPackage(form, initial.registration, applyInvites(form, initial.registration?.answers ?? {}, initial.invites).answers));
   const [names, setNames] = useState<Record<string, string>>(initial.names);
   const [missing, setMissing] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export function RegistrationForm({
   const showState = useCallback((next: MyRegistrationState) => {
     setState(next);
     setEditing(!next.registration);
-    setAnswers(applyInvites(form, next.registration?.answers ?? {}, next.invites).answers);
+    setAnswers(withPackage(form, next.registration, applyInvites(form, next.registration?.answers ?? {}, next.invites).answers));
     setNames((n) => ({ ...n, ...next.names }));
     setMissing([]);
   }, [form]);
@@ -263,7 +264,10 @@ export function RegistrationForm({
   const registration = state.registration;
   const packages = form.payment.packages;
   const known = (id: string | null | undefined) => (id && packages.some((p) => p.id === id) ? id : null);
+  const packageQuestion = form.questions.find((q) => q.type === 'package');
   const selectedPackage =
+    // With a Package question, the one picked while registering (in the preview, as answered).
+    (packageQuestion && mode === 'preview' ? known(answers[packageQuestion.id] as string | undefined) : null) ??
     (registration?.paid ? known(registration.packageId) : null) ??
     known(pickedPackage) ??
     known(registration?.packageId) ??
@@ -336,7 +340,10 @@ export function RegistrationForm({
           playerName={registration?.name || state.registrant?.name || ''}
           selectedId={selectedPackage}
           onChoose={pickPackage}
-          onGoRegister={() => setTab('register')}
+          onGoRegister={() => {
+            setTab('register');
+            setEditing(true);
+          }}
           pending={pending}
           error={payError}
           preview={mode === 'preview'}
@@ -678,6 +685,12 @@ function QuestionInput({
           </div>
         </Field>
       );
+    case 'package':
+      return (
+        <Field {...field} group>
+          <PackageChoices payment={form.payment} selectedId={text || null} onChoose={(id) => onChange(id)} name={q.id} />
+        </Field>
+      );
     case 'priced_checkboxes': {
       // Each choice with its price in the question's currencies.
       return (
@@ -921,4 +934,11 @@ function TeammatePicker({
       )}
     </div>
   );
+}
+
+// The answers to show in the form, with the registration's package as the Package
+// question's answer (the package is kept on the registration, not with the answers).
+function withPackage(form: PublicForm, registration: MyRegistrationState['registration'], answers: Answers): Answers {
+  const q = form.questions.find((x) => x.type === 'package');
+  return q && registration?.packageId ? { ...answers, [q.id]: registration.packageId } : answers;
 }
