@@ -19,7 +19,8 @@ import {
   type RosterDivision,
 } from '@/lib/registration';
 import type { PlayerOption } from '@/lib/registration-queries';
-import { canDonate, hasPayment } from '@/lib/registration-payment';
+import { canDonate, hasPayment, pricesText } from '@/lib/registration-payment';
+import { INTL_LOCALE } from '@/lib/i18n/locales';
 import { PayView } from './PayView';
 import { DonateView } from './DonateView';
 import { PlayerSetup } from './PlayerSetup';
@@ -95,7 +96,7 @@ export function RegistrationForm({
   const popupSignIn = mode === 'embed' || (mode === 'page' && framed);
   const [chosenTab, setTab] = useState<FormTab>(initialTab);
   const [roster, setRoster] = useState(initialRoster ?? null);
-  const payable = hasPayment(form.payment);
+  const payable = hasPayment(form);
   const donatable = canDonate(form.payment);
   const tabs: FormTab[] = [
     'register',
@@ -331,12 +332,14 @@ export function RegistrationForm({
         <PayView
           form={form}
           registration={registration}
+          answers={mode === 'preview' ? answers : (registration?.answers ?? {})}
           playerName={registration?.name || state.registrant?.name || ''}
           selectedId={selectedPackage}
           onChoose={pickPackage}
           onGoRegister={() => setTab('register')}
           pending={pending}
           error={payError}
+          preview={mode === 'preview'}
         />
       ) : (
         <>
@@ -675,6 +678,27 @@ function QuestionInput({
           </div>
         </Field>
       );
+    case 'priced_checkboxes': {
+      // Each choice with its price in the question's currencies.
+      return (
+        <Field {...field} group>
+          <div className="flex flex-col gap-1 text-sm">
+            {q.options.map((o) => {
+              const price = pricesText(INTL_LOCALE[locale], q.prices[o] ?? {}, q.currencies);
+              return (
+                <label key={o} className="flex items-center gap-2">
+                  <input type="checkbox" checked={list.includes(o)} onChange={() => onChange(toggle(list, o))} className={check} />
+                  <span className="flex flex-1 flex-wrap justify-between gap-x-3">
+                    <span>{o}</span>
+                    <span className="text-[var(--muted)]">{price || tr.free}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </Field>
+      );
+    }
     case 'divisions': {
       // Each ticked division asks for its teammates (optional): one in pairs, two in co-op.
       const key = teammatesKey(q.id);

@@ -26,7 +26,7 @@ export function DonateView({ form, defaultName = '' }: { form: PublicForm; defau
   const typed = Number(isWholeUnits(shownCurrency) ? custom.replace(/[.,]/g, '') : custom.replace(',', '.'));
   const amount = custom.trim() ? (Number.isFinite(typed) && typed > 0 ? typed : null) : picked;
   const note = paymentNote(form.title || form.eventName, name.trim(), tr.donation);
-  const shownMethods = methods.filter((m) => m.currency === shownCurrency);
+  const shownMethods = methods.filter((m) => m.currencies.includes(shownCurrency));
 
   const chip = (active: boolean) =>
     `cursor-pointer rounded border px-3 py-1.5 text-sm ${
@@ -100,7 +100,7 @@ export function DonateView({ form, defaultName = '' }: { form: PublicForm; defau
       <div className="flex flex-col gap-3">
         {!amount && <p className="text-sm text-[var(--muted)]">{tr.pickAmount}</p>}
         {shownMethods.map((m) => (
-          <MethodCard key={m.id} method={m} price={amount} note={note} />
+          <MethodCard key={m.id} method={m} priceFor={(c) => (c === shownCurrency ? amount : null)} note={note} />
         ))}
         <p className="text-xs text-[var(--muted)]">{tr.donateThanks}</p>
       </div>

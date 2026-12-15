@@ -5,8 +5,10 @@
 // - per_division_*: once for each of the event's divisions (only the ticked ones,
 //   when the form also has a `divisions` question)
 // - meals: once for each day of the event, ticking options such as Lunch / Dinner
+// A priced_checkboxes question sells extras (T-shirt, banquet…): each option has a price,
+// added to the package's in the Pay tab.
 
-import type { PaymentSettings } from './registration-payment';
+import { CURRENCIES, type PaymentSettings } from './registration-payment';
 
 // The player form's tabs, as ?tab= and the embed's tab message name them.
 export const FORM_TABS = ['register', 'pay', 'donate', 'players'] as const;
@@ -20,6 +22,7 @@ export const QUESTION_TYPES = [
   'yesno',
   'choice',
   'checkboxes',
+  'priced_checkboxes',
   'divisions',
   'per_division_text',
   'per_division_yesno',
@@ -28,7 +31,7 @@ export const QUESTION_TYPES = [
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 // Types whose `options` the staff fill in (the choices, or each day's meals).
-export const TYPES_WITH_OPTIONS: readonly QuestionType[] = ['choice', 'checkboxes', 'meals'];
+export const TYPES_WITH_OPTIONS: readonly QuestionType[] = ['choice', 'checkboxes', 'priced_checkboxes', 'meals'];
 
 export type Question = {
   id: string;
@@ -37,6 +40,10 @@ export type Question = {
   help: string;
   required: boolean;
   options: string[];
+  // priced_checkboxes: the currencies its options are priced in, and each option's price
+  // by currency ([] and {} for other types; an option without a price is free).
+  currencies: string[];
+  prices: Record<string, Record<string, number>>;
 };
 
 export type FormStyle = {
@@ -117,9 +124,30 @@ export function cleanQuestions(raw: unknown): Question[] {
       help: typeof r.help === 'string' ? r.help.trim().slice(0, 1000) : '',
       required: r.required === true,
       options: TYPES_WITH_OPTIONS.includes(type) ? [...new Set(options)] : [],
+      ...(type === 'priced_checkboxes' ? cleanPricing(r.currencies, r.prices, options) : { currencies: [], prices: {} }),
     });
   }
   return out;
+}
+
+// A priced question's currencies (as ticked, else those its prices are in) and prices:
+// only for its options, in those currencies, above zero.
+function cleanPricing(rawCurrencies: unknown, raw: unknown, options: string[]): Pick<Question, 'currencies' | 'prices'> {
+  const r = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const priced = Object.values(r).flatMap((v) => (v && typeof v === 'object' ? Object.keys(v) : []));
+  const ticked = Array.isArray(rawCurrencies) ? rawCurrencies : priced;
+  const currencies = CURRENCIES.filter((c) => ticked.includes(c));
+  const out: Record<string, Record<string, number>> = {};
+  for (const o of options) {
+    const byCurrency = (r[o] && typeof r[o] === 'object' ? r[o] : {}) as Record<string, unknown>;
+    const kept: Record<string, number> = {};
+    for (const c of currencies) {
+      const n = Number(byCurrency[c]);
+      if (Number.isFinite(n) && n > 0) kept[c] = Math.min(n, 1e9);
+    }
+    if (Object.keys(kept).length) out[o] = kept;
+  }
+  return { currencies, prices: out };
 }
 
 export function cleanStyle(raw: unknown): FormStyle {
@@ -278,6 +306,7 @@ export function cleanAnswers(form: PublicForm, raw: unknown): { answers: Answers
         break;
       }
       case 'checkboxes':
+      case 'priced_checkboxes':
       case 'divisions': {
         const list = strList(v, q.type === 'divisions' ? divisionIds : q.options);
         if (list.length) answers[q.id] = list;

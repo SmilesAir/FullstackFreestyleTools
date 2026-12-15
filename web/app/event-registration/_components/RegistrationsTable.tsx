@@ -7,13 +7,14 @@ import { formatDay, formatShortDateTime } from '@/lib/i18n/format';
 import { answerText, eventDays, type PublicForm } from '@/lib/registration';
 import type { Registration } from '@/lib/registration-queries';
 import { removeRegistration, setPackage, setPaid } from '@/lib/registration-actions';
-import { currenciesInUse, packagePrices } from '@/lib/registration-payment';
+import { currenciesInUse, orderLines, orderTotal, packageCurrenciesOf, packagePrices, pricesText } from '@/lib/registration-payment';
 import { INTL_LOCALE } from '@/lib/i18n/locales';
 
 type Filter = 'all' | 'paid' | 'unpaid';
 
 // The Registrations tab: everyone registered with every answer, whether they've paid
-// (marked here by hand), totals per division and meals per day, and a CSV download.
+// (marked here by hand) and what they owe (package plus priced extras), totals per
+// division, meals per day and extras, and a CSV download.
 // names: the players picked as teammates, by id.
 export function RegistrationsTable({
   form,
@@ -39,6 +40,16 @@ export function RegistrationsTable({
       (!search || `${r.name} ${r.email ?? ''}`.toLowerCase().includes(search.toLowerCase()))
   );
   const paidCount = registrations.filter((r) => r.paid).length;
+
+  // What a registration owes in each currency in use: the package picked plus the extras ticked.
+  const intl = INTL_LOCALE[locale];
+  const currencies = currenciesInUse(form.payment.methods);
+  const priced = form.questions.filter((q) => q.type === 'priced_checkboxes');
+  const withTotal = priced.length > 0 || form.payment.packages.length > 0;
+  const owed = (r: Registration) => {
+    const lines = orderLines(form, r.answers, form.payment.packages.find((p) => p.id === r.packageId) ?? null);
+    return pricesText(intl, Object.fromEntries(currencies.map((c) => [c, orderTotal(lines, c) ?? 0])), currencies);
+  };
 
   const totals = useMemo(() => {
     const divisionQ = form.questions.find((q) => q.type === 'divisions');
@@ -75,18 +86,41 @@ export function RegistrationsTable({
           { name: tr.noPackage, count: registrations.filter((r) => !r.packageName).length },
         ].filter((p) => p.count > 0)
       : [];
-    return { perDivision, meals, perPackage };
-  }, [form, registrations, tr.noPackage]);
+    // How many ticked each extra.
+    const extras = form.questions
+      .filter((q) => q.type === 'priced_checkboxes')
+      .map((q) => ({
+        label: q.label || tr.types.priced_checkboxes,
+        counts: q.options.map((o) => ({
+          name: o,
+          count: registrations.filter((r) => {
+            const v = r.answers[q.id];
+            return Array.isArray(v) && v.includes(o);
+          }).length,
+        })),
+      }));
+    return { perDivision, meals, perPackage, extras };
+  }, [form, registrations, tr.noPackage, tr.types.priced_checkboxes]);
 
   const downloadCsv = () => {
     const withPackages = form.payment.packages.length > 0 || registrations.some((r) => r.packageName);
-    const header = [tr.name, tr.email, ...form.questions.map((q) => q.label), tr.registeredAt, ...(withPackages ? [tr.package] : []), tr.paid, tr.paymentNote];
+    const header = [
+      tr.name,
+      tr.email,
+      ...form.questions.map((q) => q.label),
+      tr.registeredAt,
+      ...(withPackages ? [tr.package] : []),
+      ...(withTotal ? [tr.totalDue] : []),
+      tr.paid,
+      tr.paymentNote,
+    ];
     const rows = registrations.map((r) => [
       r.name,
       r.email ?? '',
       ...form.questions.map((q) => answerText(q, r.answers, form.divisions, words, dayName, playerName)),
       r.createdAt,
       ...(withPackages ? [r.packageName] : []),
+      ...(withTotal ? [owed(r)] : []),
       r.paid ? tr.yes : tr.no,
       r.paymentNote,
     ]);
@@ -140,6 +174,7 @@ export function RegistrationsTable({
           <thead className="bg-gray-50 text-gray-600">
             <tr>
               <th className="px-3 py-2 font-medium">{tr.paid}</th>
+              {withTotal && <th className="px-3 py-2 font-medium">{tr.totalDue}</th>}
               <th className="px-3 py-2 font-medium">{tr.name}</th>
               {form.questions.map((q) => (
                 <th key={q.id} className="min-w-32 px-3 py-2 font-medium">
@@ -156,6 +191,7 @@ export function RegistrationsTable({
                 <td className="px-3 py-2 align-top">
                   <PaidCell registration={r} form={form} />
                 </td>
+                {withTotal && <td className="px-3 py-2 align-top font-medium whitespace-nowrap">{owed(r)}</td>}
                 <td className="px-3 py-2 align-top">
                   <div className="font-medium">{r.name}</div>
                   {r.email && <div className="text-gray-500">{r.email}</div>}
@@ -178,7 +214,7 @@ export function RegistrationsTable({
         </table>
       </div>
 
-      {(totals.perDivision.length > 0 || totals.meals.length > 0 || totals.perPackage.length > 0) && (
+      {(totals.perDivision.length > 0 || totals.meals.length > 0 || totals.perPackage.length > 0 || totals.extras.length > 0) && (
         <div className="flex flex-wrap gap-8">
           {totals.perPackage.length > 0 && (
             <div className="flex flex-col gap-1">
@@ -195,6 +231,21 @@ export function RegistrationsTable({
               </table>
             </div>
           )}
+          {totals.extras.map((e, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold">{e.label}</h3>
+              <table className="text-xs">
+                <tbody>
+                  {e.counts.map((o) => (
+                    <tr key={o.name}>
+                      <td className="py-0.5 pr-4">{o.name}</td>
+                      <td className="text-right font-medium">{o.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
           {totals.perDivision.length > 0 && (
             <div className="flex flex-col gap-1">
               <h3 className="text-sm font-semibold">{tr.perDivision}</h3>
@@ -289,7 +340,7 @@ function PaidCell({ registration: r, form }: { registration: Registration; form:
               </option>
             ))}
           </select>
-          {current && <span className="text-gray-500">{packagePrices(INTL_LOCALE[locale], current, currenciesInUse(form.payment.methods))}</span>}
+          {current && <span className="text-gray-500">{packagePrices(INTL_LOCALE[locale], current, packageCurrenciesOf(form.payment))}</span>}
         </div>
       )}
       <label className="flex items-center gap-1.5">

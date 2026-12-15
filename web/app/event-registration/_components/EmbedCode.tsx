@@ -49,7 +49,7 @@ export function EmbedCode({ form }: { form: PublicForm }) {
 
   // The tabs the form can open on, and the tab the code opens it on.
   const openTabs = (['register', 'pay', 'donate'] as const).filter(
-    (t) => t === 'register' || (t === 'pay' ? hasPayment(form.payment) : canDonate(form.payment))
+    (t) => t === 'register' || (t === 'pay' ? hasPayment(form) : canDonate(form.payment))
   );
   const tab = openTabs.includes(openOn) ? openOn : 'register';
   const params = (entries: [string, string][]) => {

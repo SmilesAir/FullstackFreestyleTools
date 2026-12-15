@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useT } from '@/lib/i18n/client';
 import type { PublicForm } from '@/lib/registration';
 import {
-  CURRENCIES,
   FIXED_CURRENCY,
   ID_TYPES,
   ibanValid,
@@ -23,6 +22,7 @@ import {
 } from '@/lib/registration-payment';
 import { savePayment, type MyRegistrationState } from '@/lib/registration-actions';
 import { RegistrationForm } from '@/app/_components/registration/RegistrationForm';
+import { CurrencyPicker } from './CurrencyPicker';
 
 // Where a newly added way to pay goes: in this order, PayPal (it takes a fee) last of the
 // online ones, then cash.
@@ -48,6 +48,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
   const tr = useT().eventRegistration;
   const router = useRouter();
   const [packages, setPackages] = useState<PaymentPackage[]>(form.payment.packages);
+  const [packageCurrencies, setPackageCurrencies] = useState<string[]>(form.payment.packageCurrencies);
   const [methods, setMethods] = useState<PaymentMethod[]>(form.payment.methods);
   const [donations, setDonations] = useState<PaymentDonations>(form.payment.donations);
   // The suggested amounts as typed, per currency (parsed into donations as they change).
@@ -57,9 +58,11 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(form.payment));
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  const payment: PaymentSettings = useMemo(() => ({ packages, methods, donations }), [packages, methods, donations]);
+  const payment: PaymentSettings = useMemo(() => ({ packages, packageCurrencies, methods, donations }), [packages, packageCurrencies, methods, donations]);
   const dirty = JSON.stringify(payment) !== savedJson;
   const currencies = currenciesInUse(methods);
+  // What the packages are priced in: as ticked, else (none ticked yet) the ways to pay's.
+  const pricedIn = packageCurrencies.length ? packageCurrencies : currencies;
 
   const updatePackage = (id: string, change: Partial<PaymentPackage>) => setPackages((ps) => ps.map((p) => (p.id === id ? { ...p, ...change } : p)));
   const updateMethod = (id: string, change: Partial<PaymentMethod>) => setMethods((ms) => ms.map((m) => (m.id === id ? { ...m, ...change } : m)));
@@ -76,10 +79,12 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
     startTransition(async () => {
       const result = await savePayment(form.id, payment);
       if (result.error) return setMessage({ error: true, text: result.error });
-      setSavedJson(JSON.stringify(cleanPayment(payment)));
-      setPackages((ps) => cleanPayment({ packages: ps, methods: [] }).packages);
-      setMethods((ms) => cleanPayment({ packages: [], methods: ms }).methods);
-      setDonations(cleanPayment(payment).donations);
+      const clean = cleanPayment(payment);
+      setSavedJson(JSON.stringify(clean));
+      setPackages(clean.packages);
+      setPackageCurrencies(clean.packageCurrencies);
+      setMethods(clean.methods);
+      setDonations(clean.donations);
       setMessage({ error: false, text: tr.saved });
       router.refresh();
     });
@@ -145,6 +150,11 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold">{tr.packages}</h2>
           <p className="-mt-2 text-xs text-gray-500">{tr.packagesHelp}</p>
+          <div className="flex flex-col gap-1 text-xs text-gray-600">
+            {tr.currencies}
+            <CurrencyPicker value={pricedIn} onChange={setPackageCurrencies} label={tr.currencies} />
+            <span className="text-gray-500">{tr.pricesHelp(currencies.join(', '))}</span>
+          </div>
           {packages.length === 0 && <p className="rounded border border-dashed border-gray-300 p-4 text-sm text-gray-500">{tr.noPackages}</p>}
           {packages.map((p, i) => (
             <div key={p.id} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
@@ -162,7 +172,7 @@ export function PaymentEditor({ form }: { form: PublicForm }) {
                 maxLength={1000}
               />
               <div className="flex flex-wrap gap-3">
-                {currencies.map((c) => (
+                {pricedIn.map((c) => (
                   <label key={c} className="flex flex-col gap-1 text-xs text-gray-600">
                     {tr.price(c)}
                     <input
@@ -335,16 +345,11 @@ function MethodFields({ method: m, onChange, input }: { method: PaymentMethod; o
         </>
       )}
       {!FIXED_CURRENCY[m.type] && (
-        <label className="flex flex-col gap-1 text-xs text-gray-600">
-          {tr.currency}
-          <select value={m.currency} onChange={(e) => onChange({ currency: e.target.value })} className={select}>
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-col gap-1 text-xs text-gray-600 sm:col-span-2">
+          {tr.currencies}
+          <CurrencyPicker value={m.currencies} onChange={(currencies) => onChange({ currencies })} label={tr.currencies} />
+          <span className="text-gray-500">{tr.currenciesHelp}</span>
+        </div>
       )}
       {m.type === 'paypal' && (
         <div className="flex flex-col gap-1 sm:col-span-2">
@@ -354,7 +359,7 @@ function MethodFields({ method: m, onChange, input }: { method: PaymentMethod; o
               <input type="number" min={0} max={50} step={0.1} value={m.feePercent} onChange={(e) => onChange({ feePercent: Number(e.target.value) || 0 })} className="w-24 rounded border border-gray-300 px-2 py-1.5 text-sm" />
             </label>
             <label className="flex flex-col gap-1 text-xs text-gray-600">
-              {tr.feeFixed} ({m.currency})
+              {tr.feeFixed} ({m.currencies.join(' / ')})
               <input type="number" min={0} step={0.01} value={m.feeFixed} onChange={(e) => onChange({ feeFixed: Number(e.target.value) || 0 })} className="w-24 rounded border border-gray-300 px-2 py-1.5 text-sm" />
             </label>
           </div>

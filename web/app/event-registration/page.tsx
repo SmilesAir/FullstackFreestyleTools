@@ -2,7 +2,7 @@ import { getT } from '@/lib/i18n/server';
 import { getFormOrDraft, listRegistrationEvents, listRegistrations, playerNames } from '@/lib/registration-queries';
 import { divisionTeammates } from '@/lib/registration';
 import { Tabs } from '@/app/_components/Tabs';
-import { EventPicker } from './_components/EventPicker';
+import { EventPicker, type PickerEvent } from './_components/EventPicker';
 import { FormBuilder } from './_components/FormBuilder';
 import { RegistrationsTable } from './_components/RegistrationsTable';
 import { EmbedCode } from './_components/EmbedCode';
@@ -17,7 +17,7 @@ type TabId = (typeof TABS)[number];
 // offer, get the code that embeds it on the tournament's site, and see who has
 // registered (marking who has paid).
 export default async function EventRegistrationPage({ searchParams }: PageProps<'/event-registration'>) {
-  const { event: eventParam, tab } = await searchParams;
+  const { event: eventParam, tab, copied } = await searchParams;
   const [t, events] = await Promise.all([getT(), listRegistrationEvents()]);
   const tr = t.eventRegistration;
   const selected = events.find((e) => e.id === eventParam) ?? null;
@@ -26,6 +26,20 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
   const names = loaded ? await playerNames(registrations.flatMap((r) => Object.values(divisionTeammates(loaded.form, r.answers)).flat())) : {};
   const activeTab: TabId = TABS.includes(tab as TabId) ? (tab as TabId) : 'form';
   const href = (id: TabId) => `/event-registration?event=${selected?.id}&tab=${id}`;
+  // Copying another event's form changes ?copied=, remounting the tabs that hold it.
+  const formKey = `${selected?.id}:${typeof copied === 'string' ? copied : ''}`;
+  const pickerEvents: PickerEvent[] = events.map((e) => ({
+    id: e.id,
+    name: e.name,
+    startDate: e.startDate,
+    endDate: e.endDate,
+    isTest: e.isTest,
+    upcoming: e.upcoming,
+    hasForm: !!e.formId,
+    isOpen: e.isOpen,
+    registered: e.registered,
+  }));
+  const copySources = pickerEvents.filter((e) => e.hasForm && e.id !== selected?.id);
   const saveFirst = <p className="rounded border border-dashed border-gray-300 p-6 text-sm text-gray-500">{tr.saveFormFirst}</p>;
 
   return (
@@ -36,20 +50,7 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
         {events.length === 0 ? (
           <p className="text-sm text-gray-500">{tr.noEvents}</p>
         ) : (
-          <EventPicker
-            selectedId={selected?.id ?? null}
-            events={events.map((e) => ({
-              id: e.id,
-              name: e.name,
-              startDate: e.startDate,
-              endDate: e.endDate,
-              isTest: e.isTest,
-              upcoming: e.upcoming,
-              hasForm: !!e.formId,
-              isOpen: e.isOpen,
-              registered: e.registered,
-            }))}
-          />
+          <EventPicker selectedId={selected?.id ?? null} events={pickerEvents} />
         )}
       </div>
 
@@ -58,14 +59,24 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
           <Tabs
             initialActive={activeTab}
             tabs={[
-              { id: 'form', label: tr.tabForm, href: href('form'), content: <FormBuilder key={loaded.form.eventId} form={loaded.form} saved={loaded.saved} /> },
+              {
+                id: 'form',
+                label: tr.tabForm,
+                href: href('form'),
+                content: <FormBuilder key={formKey} form={loaded.form} saved={loaded.saved} copySources={copySources} registeredCount={registrations.length} />,
+              },
               {
                 id: 'payment',
                 label: tr.tabPayment,
                 href: href('payment'),
-                content: loaded.saved ? <PaymentEditor key={loaded.form.id} form={loaded.form} /> : saveFirst,
+                content: loaded.saved ? <PaymentEditor key={formKey} form={loaded.form} /> : saveFirst,
               },
-              { id: 'embed', label: tr.tabEmbed, href: href('embed'), content: loaded.saved ? <EmbedCode form={loaded.form} /> : saveFirst },
+              {
+                id: 'embed',
+                label: tr.tabEmbed,
+                href: href('embed'),
+                content: loaded.saved ? <EmbedCode key={formKey} form={loaded.form} /> : saveFirst,
+              },
               {
                 id: 'registrations',
                 label: `${tr.tabRegistrations} (${registrations.length})`,

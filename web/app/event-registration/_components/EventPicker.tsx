@@ -16,12 +16,12 @@ export type PickerEvent = {
   registered: number;
 };
 
-// Choose the event whose registration form to build: upcoming events first, then past ones.
-export function EventPicker({ events, selectedId }: { events: PickerEvent[]; selectedId: string | null }) {
+// An event's options, upcoming events first, then past ones (each as name, dates and,
+// with a form, whether it's open and how many have registered).
+export function EventOptions({ events }: { events: PickerEvent[] }) {
   const t = useT();
   const tr = t.eventRegistration;
   const locale = useLocale();
-  const router = useRouter();
 
   const option = (e: PickerEvent) => {
     const status = e.hasForm ? ` · ${e.isOpen ? tr.openTag : tr.closedTag} · ${tr.registeredCount(e.registered)}` : '';
@@ -34,6 +34,18 @@ export function EventPicker({ events, selectedId }: { events: PickerEvent[]; sel
   };
   const upcoming = events.filter((e) => e.upcoming);
   const past = events.filter((e) => !e.upcoming);
+  return (
+    <>
+      {upcoming.length > 0 && <optgroup label={tr.upcomingEvents}>{upcoming.map(option)}</optgroup>}
+      {past.length > 0 && <optgroup label={tr.pastEvents}>{past.map(option)}</optgroup>}
+    </>
+  );
+}
+
+// Choose the event whose registration form to build.
+export function EventPicker({ events, selectedId }: { events: PickerEvent[]; selectedId: string | null }) {
+  const tr = useT().eventRegistration;
+  const router = useRouter();
 
   return (
     <label className="flex flex-col gap-1 text-sm">
@@ -44,8 +56,7 @@ export function EventPicker({ events, selectedId }: { events: PickerEvent[]; sel
         className="w-full max-w-xl rounded border border-gray-300 px-3 py-2 text-sm"
       >
         <option value="">{tr.chooseEventOption}</option>
-        {upcoming.length > 0 && <optgroup label={tr.upcomingEvents}>{upcoming.map(option)}</optgroup>}
-        {past.length > 0 && <optgroup label={tr.pastEvents}>{past.map(option)}</optgroup>}
+        <EventOptions events={events} />
       </select>
     </label>
   );

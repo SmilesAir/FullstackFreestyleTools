@@ -4,10 +4,13 @@
 // mark registrations paid by hand. Plain data with no server imports, so client
 // components can use it too.
 
+import type { Answers, PublicForm } from './registration';
+
 export const METHOD_TYPES = ['venmo', 'revolut', 'bank_co', 'bank_iban', 'paypal', 'cash'] as const;
 export type MethodType = (typeof METHOD_TYPES)[number];
 
-// Currencies a method can take. Venmo is always USD and a Colombian bank transfer COP.
+// Currencies a method can take (one or more). Venmo is always USD and a Colombian bank
+// transfer COP.
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'CAD', 'MXN', 'AUD', 'CHF', 'CZK'] as const;
 export const FIXED_CURRENCY: Partial<Record<MethodType, string>> = { venmo: 'USD', bank_co: 'COP' };
 // Paid in whole units (no cents): Colombian pesos, Czech crowns.
@@ -20,7 +23,8 @@ export const ID_TYPES = ['CC', 'CE', 'NIT', 'PP'] as const;
 export type PaymentMethod = {
   id: string;
   type: MethodType;
-  currency: string;
+  // The currencies it takes, at least one (players see the amount in each).
+  currencies: string[];
   username: string; // Venmo, Revolut (revtag), PayPal.me
   email: string; // PayPal
   // Bank transfer (Colombia); for IBAN, the bank's name and address
@@ -40,7 +44,7 @@ export type PaymentMethod = {
   instructions: string;
 };
 
-// A registration tier, priced in each currency the methods use.
+// A registration tier, priced in each of the packages' currencies.
 export type PaymentPackage = { id: string; name: string; description: string; prices: Record<string, number> };
 
 // Donations, in the form's Donate tab: open to anyone (no sign-in) and not recorded, paid
@@ -48,13 +52,15 @@ export type PaymentPackage = { id: string; name: string; description: string; pr
 // type their own).
 export type PaymentDonations = { enabled: boolean; intro: string; amounts: Record<string, number[]> };
 
-export type PaymentSettings = { packages: PaymentPackage[]; methods: PaymentMethod[]; donations: PaymentDonations };
+// packageCurrencies: what the packages are priced in ([]: the ways to pay's currencies).
+export type PaymentSettings = { packages: PaymentPackage[]; packageCurrencies: string[]; methods: PaymentMethod[]; donations: PaymentDonations };
 
 export const EMPTY_DONATIONS: PaymentDonations = { enabled: false, intro: '', amounts: {} };
-export const EMPTY_PAYMENT: PaymentSettings = { packages: [], methods: [], donations: EMPTY_DONATIONS };
+export const EMPTY_PAYMENT: PaymentSettings = { packages: [], packageCurrencies: [], methods: [], donations: EMPTY_DONATIONS };
 
-// Whether the form has a Pay tab (packages or ways to pay) and a Donate tab.
-export const hasPayment = (p: PaymentSettings) => p.packages.length > 0 || p.methods.length > 0;
+// Whether the form has a Pay tab (packages, ways to pay or extras with prices) and a Donate tab.
+export const hasPayment = (form: Pick<PublicForm, 'payment' | 'questions'>) =>
+  form.payment.packages.length > 0 || form.payment.methods.length > 0 || form.questions.some((q) => q.type === 'priced_checkboxes');
 export const canDonate = (p: PaymentSettings) => p.donations.enabled && p.methods.length > 0;
 
 const MAX_SUGGESTED = 6;
@@ -65,7 +71,7 @@ export function newMethod(type: MethodType): PaymentMethod {
   return {
     id: newPaymentId(),
     type,
-    currency: FIXED_CURRENCY[type] ?? (type === 'bank_iban' ? 'EUR' : 'USD'),
+    currencies: [FIXED_CURRENCY[type] ?? (type === 'bank_iban' ? 'EUR' : 'USD')],
     username: '',
     email: '',
     bank: '',
@@ -89,9 +95,9 @@ const num = (v: unknown, max: number) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0;
 };
-// Usernames as typed, without a leading @ or $ (Venmo, Revolut).
 // IBAN and BIC: uppercase, without spaces.
 const compact = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase().slice(0, max) : '');
+// Usernames as typed, without a leading @ or $ (Venmo, Revolut).
 const handle = (v: unknown) => text(v).replace(/^[@$]+/, '').replace(/\s+/g, '');
 
 export function cleanPayment(raw: unknown): PaymentSettings {
@@ -120,11 +126,15 @@ export function cleanPayment(raw: unknown): PaymentSettings {
     if (!METHOD_TYPES.includes(type) || types.has(type) || typeof o.id !== 'string' || !ID.test(o.id)) continue;
     types.add(type);
     const base = newMethod(type);
-    const currency = FIXED_CURRENCY[type] ?? (CURRENCIES.includes(o.currency as never) ? (o.currency as string) : base.currency);
+    // A list, or the one currency forms were saved with before methods took several.
+    const asked = Array.isArray(o.currencies) ? o.currencies : [o.currency];
+    const known = CURRENCIES.filter((c) => asked.includes(c));
+    const fixed = FIXED_CURRENCY[type];
+    const currencies = fixed ? [fixed] : known.length ? known : base.currencies;
     methods.push({
       ...base,
       id: o.id,
-      currency,
+      currencies,
       username: type === 'venmo' || type === 'revolut' || type === 'paypal' ? handle(o.username) : '',
       email: type === 'paypal' ? text(o.email) : '',
       ...(type === 'bank_co' && {
@@ -147,7 +157,13 @@ export function cleanPayment(raw: unknown): PaymentSettings {
       instructions: text(o.instructions, 1000),
     });
   }
-  return { packages, methods, donations: cleanDonations(r.donations) };
+  // The packages' currencies as ticked, else (saved before they could be) those their prices are in.
+  const ticked: unknown[] = Array.isArray(r.packageCurrencies) ? r.packageCurrencies : packages.flatMap((p) => Object.keys(p.prices));
+  const packageCurrencies: string[] = CURRENCIES.filter((c) => ticked.includes(c));
+  if (packageCurrencies.length) {
+    for (const p of packages) p.prices = Object.fromEntries(Object.entries(p.prices).filter(([c]) => packageCurrencies.includes(c)));
+  }
+  return { packages, packageCurrencies, methods, donations: cleanDonations(r.donations) };
 }
 
 function cleanDonations(raw: unknown): PaymentDonations {
@@ -194,23 +210,24 @@ export function ibanValid(iban: string): boolean {
 
 // The currencies the methods take, in the order they're listed (USD when there are none).
 export function currenciesInUse(methods: PaymentMethod[]): string[] {
-  const list = [...new Set(methods.map((m) => m.currency))];
+  const list = [...new Set(methods.flatMap((m) => m.currencies))];
   return list.length ? list : ['USD'];
 }
 
+// What the packages are priced in: as ticked, else the ways to pay's currencies.
+export const packageCurrenciesOf = (p: PaymentSettings) => (p.packageCurrencies.length ? p.packageCurrencies : currenciesInUse(p.methods));
+
 const roundUp = (n: number, currency: string) => (WHOLE_UNITS.has(currency) ? Math.ceil(n) : Math.ceil(n * 100 - 1e-6) / 100);
 
-// What to send with a method for a price in its currency, plus PayPal's fee on top
-// ((price + fixed) / (1 - percent), so the fee leaves the whole price). Null without a price.
-export function amountFor(m: PaymentMethod, price: number | null | undefined): { amount: number; fee: number } | null {
+// What to send with a method for a price in one of its currencies, plus PayPal's fee on
+// top ((price + fixed) / (1 - percent), so the fee leaves the whole price; the fixed part
+// is the same number in each currency). Null without a price.
+export function amountFor(m: PaymentMethod, price: number | null | undefined, currency: string): { amount: number; fee: number } | null {
   if (!price || price <= 0) return null;
-  if (m.type !== 'paypal' || (!m.feePercent && !m.feeFixed)) return { amount: roundUp(price, m.currency), fee: 0 };
-  const amount = roundUp((price + m.feeFixed) / (1 - m.feePercent / 100), m.currency);
+  if (m.type !== 'paypal' || (!m.feePercent && !m.feeFixed)) return { amount: roundUp(price, currency), fee: 0 };
+  const amount = roundUp((price + m.feeFixed) / (1 - m.feePercent / 100), currency);
   return { amount, fee: Math.round((amount - price) * 100) / 100 };
 }
-
-// The same for a package: its price in the method's currency (null when it has none).
-export const methodAmount = (m: PaymentMethod, pkg: PaymentPackage | null) => amountFor(m, pkg?.prices[m.currency]);
 
 // The note sent with a payment, naming what it's for: "Worlds 2027 · Ann Lee · Full package".
 export const paymentNote = (event: string, player: string, pkg: string | null) => [event, player, pkg].filter(Boolean).join(' · ');
@@ -229,10 +246,10 @@ export function venmoLink(m: PaymentMethod, amount: number | null, note: string)
 export const revolutLink = (m: PaymentMethod) => (m.username ? `https://revolut.me/${encodeURIComponent(m.username)}` : null);
 
 // PayPal.me with the amount and currency filled in (PayPal.me can't carry a note).
-export function paypalLink(m: PaymentMethod, amount: number | null): string | null {
+export function paypalLink(m: PaymentMethod, due: { amount: number; currency: string } | null): string | null {
   if (!m.username) return null;
   const base = `https://www.paypal.com/paypalme/${encodeURIComponent(m.username)}`;
-  return amount ? `${base}/${plainAmount(amount, m.currency)}${m.currency}` : base;
+  return due ? `${base}/${plainAmount(due.amount, due.currency)}${due.currency}` : base;
 }
 
 export function formatMoney(intlLocale: string, amount: number, currency: string): string {
@@ -245,9 +262,42 @@ export function formatMoney(intlLocale: string, amount: number, currency: string
   }).format(amount);
 }
 
-// A package's prices in the currencies in use: "US$120 · COP 450.000".
-export const packagePrices = (intlLocale: string, pkg: PaymentPackage, currencies: string[]) =>
+// One line of what a player pays for: the package, then each extra ticked in a
+// priced_checkboxes question. prices: by currency (empty: free).
+export type OrderLine = { label: string; prices: Record<string, number> };
+
+export function orderLines(form: Pick<PublicForm, 'questions'>, answers: Answers, pkg: PaymentPackage | null): OrderLine[] {
+  const lines: OrderLine[] = pkg ? [{ label: pkg.name, prices: pkg.prices }] : [];
+  const priced = form.questions.filter((q) => q.type === 'priced_checkboxes');
+  for (const q of priced) {
+    const ticked = answers[q.id];
+    if (!Array.isArray(ticked)) continue;
+    // In the form's order of options, naming the question when there are several.
+    for (const o of q.options.filter((x) => ticked.includes(x))) {
+      lines.push({ label: priced.length > 1 && q.label ? `${q.label}: ${o}` : o, prices: q.prices[o] ?? {} });
+    }
+  }
+  return lines;
+}
+
+// What the lines add up to in a currency: null when one of them isn't priced in it
+// (a free line, with no prices at all, adds nothing), or when there's nothing to pay.
+export function orderTotal(lines: OrderLine[], currency: string): number | null {
+  let total = 0;
+  for (const l of lines) {
+    if (!Object.keys(l.prices).length) continue;
+    if (!l.prices[currency]) return null;
+    total += l.prices[currency];
+  }
+  return total > 0 ? Math.round(total * 100) / 100 : null;
+}
+
+// Prices by currency in the currencies in use: "€15 · 400 Kč".
+export const pricesText = (intlLocale: string, prices: Record<string, number>, currencies: string[]) =>
   currencies
-    .filter((c) => pkg.prices[c])
-    .map((c) => formatMoney(intlLocale, pkg.prices[c], c))
+    .filter((c) => prices[c])
+    .map((c) => formatMoney(intlLocale, prices[c], c))
     .join(' · ');
+
+// A package's prices in the currencies in use: "US$120 · COP 450.000".
+export const packagePrices = (intlLocale: string, pkg: PaymentPackage, currencies: string[]) => pricesText(intlLocale, pkg.prices, currencies);

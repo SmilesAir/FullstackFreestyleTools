@@ -14,15 +14,29 @@ import {
   type Question,
   type QuestionType,
 } from '@/lib/registration';
-import { saveForm, type MyRegistrationState } from '@/lib/registration-actions';
+import { copyFormFrom, saveForm, type MyRegistrationState } from '@/lib/registration-actions';
+import { currenciesInUse, isWholeUnits } from '@/lib/registration-payment';
+import { CurrencyPicker } from './CurrencyPicker';
 import { RegistrationForm } from '@/app/_components/registration/RegistrationForm';
+import { EventOptions, type PickerEvent } from './EventPicker';
 
 // Question types staff can add as their own question (the others come as ready-made ones).
-const CUSTOM_TYPES: QuestionType[] = ['text', 'longtext', 'date', 'yesno', 'choice', 'checkboxes'];
+const CUSTOM_TYPES: QuestionType[] = ['text', 'longtext', 'date', 'yesno', 'choice', 'checkboxes', 'priced_checkboxes'];
 
 // The Form tab: the list of questions to add, the form's own settings and questions,
 // and a live preview. `saved` false: the event has no form yet; the first Save makes it.
-export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved: boolean }) {
+// copySources: the other events with a form, whose setup can be copied onto this one.
+export function FormBuilder({
+  form,
+  saved: hasForm,
+  copySources,
+  registeredCount,
+}: {
+  form: PublicForm;
+  saved: boolean;
+  copySources: PickerEvent[];
+  registeredCount: number;
+}) {
   const tr = useT().eventRegistration;
   const router = useRouter();
   const [title, setTitle] = useState(form.title);
@@ -34,6 +48,8 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
   const [focusId, setFocusId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const current = JSON.stringify([title, intro, isOpen, questions]);
+  // Extras start out priced in the currencies of the Payment tab's ways to pay (as saved there).
+  const currencies = currenciesInUse(form.payment.methods);
   const dirty = current !== savedJson;
 
   const update = (id: string, change: Partial<Question>) => setQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, ...change } : q)));
@@ -56,6 +72,8 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
       help: '',
       required: key === 'divisions',
       options: key === 'meals' ? [tr.lunch, tr.dinner] : [],
+      currencies: [],
+      prices: {},
     });
   const presetAdded = (key: PresetKey) => questions.some((q) => q.type === PRESET_TYPES[key] && q.label === tr.presets[key]);
 
@@ -99,7 +117,7 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
             <button
               key={type}
               type="button"
-              onClick={() => add({ type, label: '', help: '', required: false, options: [] })}
+              onClick={() => add({ type, label: '', help: '', required: false, options: [], currencies: type === 'priced_checkboxes' ? currencies : [], prices: {} })}
               className={addRow}
             >
               <span className="text-sm text-blue-700">+ {tr.types[type]}</span>
@@ -110,6 +128,9 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
 
       {/* The form itself */}
       <div className="flex min-w-0 flex-col gap-5">
+        {copySources.length > 0 && (
+          <CopyFromEvent eventId={form.eventId} sources={copySources} hasForm={hasForm} registeredCount={registeredCount} dirty={dirty} />
+        )}
         {!hasForm && <p className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">{tr.newFormNote}</p>}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={isOpen} onChange={(e) => setIsOpen(e.target.checked)} />
@@ -134,6 +155,7 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
             <QuestionEditor
               key={q.id}
               q={q}
+              currencies={currencies}
               autoFocus={q.id === focusId}
               first={i === 0}
               last={i === questions.length - 1}
@@ -170,8 +192,95 @@ export function FormBuilder({ form, saved: hasForm }: { form: PublicForm; saved:
   );
 }
 
+// Copy from another event: pick one with a form and its whole setup (questions, payment,
+// look) replaces this event's, after a warning when there's a form (or edits) to lose.
+function CopyFromEvent({
+  eventId,
+  sources,
+  hasForm,
+  registeredCount,
+  dirty,
+}: {
+  eventId: string;
+  sources: PickerEvent[];
+  hasForm: boolean;
+  registeredCount: number;
+  dirty: boolean;
+}) {
+  const tr = useT().eventRegistration;
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [sourceId, setSourceId] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const source = sources.find((e) => e.id === sourceId);
+
+  const copy = () => {
+    if (!source) return;
+    const warnings = [
+      hasForm ? tr.confirmReplace(source.name) : null,
+      hasForm && registeredCount > 0 ? tr.confirmReplaceRegistrations(registeredCount) : null,
+      dirty ? tr.confirmDiscardEdits : null,
+    ].filter(Boolean);
+    if (warnings.length && !window.confirm(warnings.join('\n\n'))) return;
+    startTransition(async () => {
+      const result = await copyFormFrom(eventId, source.id);
+      if (result.error) return setError(result.error);
+      setOpen(false);
+      router.push(`/event-registration?event=${eventId}&tab=form&copied=${Date.now()}`);
+    });
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="cursor-pointer self-start rounded border border-gray-300 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50"
+      >
+        {tr.copyFromEvent}
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded border border-gray-200 p-3">
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">{tr.copySourceLabel}</span>
+        <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm">
+          <option value="">{tr.chooseEventOption}</option>
+          <EventOptions events={sources} />
+        </select>
+      </label>
+      <p className="text-xs text-gray-500">{tr.copyFromEventHelp}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={copy}
+          disabled={!source || pending}
+          className="cursor-pointer rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-default disabled:opacity-50"
+        >
+          {pending ? tr.copying : tr.copyButton}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setError(null);
+          }}
+          disabled={pending}
+          className="cursor-pointer rounded px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+        >
+          {tr.cancel}
+        </button>
+        {error && <span className="text-xs text-red-600">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
 function QuestionEditor({
   q,
+  currencies,
   autoFocus,
   first,
   last,
@@ -180,6 +289,7 @@ function QuestionEditor({
   onRemove,
 }: {
   q: Question;
+  currencies: string[];
   autoFocus: boolean;
   first: boolean;
   last: boolean;
@@ -242,7 +352,8 @@ function QuestionEditor({
         autoFocus={autoFocus}
       />
       <input value={q.help} onChange={(e) => onChange({ help: e.target.value })} placeholder={tr.helpText} className={`${input} text-xs`} maxLength={1000} />
-      {TYPES_WITH_OPTIONS.includes(q.type) && (
+      {q.type === 'priced_checkboxes' && <PricedOptions q={q} currencies={currencies} onChange={onChange} />}
+      {TYPES_WITH_OPTIONS.includes(q.type) && q.type !== 'priced_checkboxes' && (
         <label className="flex flex-col gap-1 text-xs text-gray-600">
           {q.type === 'meals' ? tr.mealOptions : tr.choices}
           <textarea
@@ -257,6 +368,75 @@ function QuestionEditor({
         </label>
       )}
       {tr.typeHelp[q.type] && <p className="text-xs text-gray-500">{tr.typeHelp[q.type]}</p>}
+    </div>
+  );
+}
+
+// A priced question's currencies, then its choices, one row each: its text and a price in
+// each of those currencies. Rows are kept as typed (a blank one too) and saved without the
+// blanks. defaults: the currencies of the ways to pay, for a question with none ticked yet.
+function PricedOptions({ q, currencies: defaults, onChange }: { q: Question; currencies: string[]; onChange: (change: Partial<Question>) => void }) {
+  const tr = useT().eventRegistration;
+  const currencies = q.currencies.length ? q.currencies : defaults;
+  const [rows, setRows] = useState(() => (q.options.length ? q.options.map((name) => ({ name, prices: q.prices[name] ?? {} })) : [{ name: '', prices: {} }]));
+  const commit = (next: { name: string; prices: Record<string, number> }[]) => {
+    setRows(next);
+    const options: string[] = [];
+    const prices: Question['prices'] = {};
+    for (const row of next) {
+      const name = row.name.trim();
+      if (!name || options.includes(name)) continue;
+      options.push(name);
+      if (Object.keys(row.prices).length) prices[name] = row.prices;
+    }
+    onChange({ options, prices, currencies });
+  };
+  const setRow = (i: number, change: Partial<(typeof rows)[number]>) => commit(rows.map((row, j) => (j === i ? { ...row, ...change } : row)));
+  const small = 'cursor-pointer rounded px-2 py-1 text-xs text-red-600 hover:bg-gray-100';
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1 text-xs text-gray-600">
+        {tr.currencies}
+        <CurrencyPicker value={currencies} onChange={(next) => onChange({ currencies: next })} label={tr.currencies} />
+      </div>
+      {rows.map((row, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs text-gray-600">
+            {tr.optionName}
+            <input value={row.name} onChange={(e) => setRow(i, { name: e.target.value })} className="rounded border border-gray-300 px-2 py-1.5 text-sm" maxLength={100} />
+          </label>
+          {currencies.map((c) => (
+            <label key={c} className="flex flex-col gap-1 text-xs text-gray-600">
+              {tr.price(c)}
+              <input
+                type="number"
+                min={0}
+                step={isWholeUnits(c) ? 100 : 1}
+                value={row.prices[c] ?? ''}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  const prices = { ...row.prices };
+                  if (e.target.value && n > 0) prices[c] = n;
+                  else delete prices[c];
+                  setRow(i, { prices });
+                }}
+                className="w-28 rounded border border-gray-300 px-2 py-1.5 text-sm"
+              />
+            </label>
+          ))}
+          <button type="button" className={small} onClick={() => commit(rows.filter((_, j) => j !== i))} aria-label={tr.removeOption}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => setRows((rs) => [...rs, { name: '', prices: {} }])}
+        className="cursor-pointer self-start rounded border border-gray-300 px-3 py-1 text-xs text-blue-700 hover:bg-blue-50"
+      >
+        {tr.addOption}
+      </button>
+      <p className="text-xs text-gray-500">{tr.pricesHelp(defaults.join(', '))}</p>
     </div>
   );
 }

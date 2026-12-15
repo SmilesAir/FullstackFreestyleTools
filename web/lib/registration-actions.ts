@@ -89,6 +89,27 @@ export async function saveForm(eventId: string, settings: FormSettings): Promise
   return { error: null };
 }
 
+// Copies another event's form (title, intro, questions, look and payment) onto this
+// event's: makes it, closed, or replaces the one it has, keeping whether it's open.
+// Registrations aren't copied, and the event's own are kept.
+export async function copyFormFrom(eventId: string, sourceEventId: string): Promise<ActionResult> {
+  const staff = await staffOnly();
+  if ('error' in staff) return staff;
+  if (!isUuid(eventId) || !isUuid(sourceEventId) || eventId === sourceEventId) return { error: 'Bad event' };
+  const result = await pool.query(
+    `INSERT INTO registration_forms (event_id, title, intro, is_open, questions, style, payment)
+     SELECT $1, title, intro, false, questions, style, payment FROM registration_forms
+     WHERE event_id = $2 AND EXISTS (SELECT 1 FROM events WHERE id = $1)
+     ON CONFLICT (event_id) DO UPDATE
+       SET title = EXCLUDED.title, intro = EXCLUDED.intro, questions = EXCLUDED.questions,
+           style = EXCLUDED.style, payment = EXCLUDED.payment, updated_at = now()`,
+    [eventId, sourceEventId]
+  );
+  if (!result.rowCount) return { error: (await getT()).eventRegistration.formNotFound };
+  revalidatePath('/event-registration');
+  return { error: null };
+}
+
 export async function saveStyle(formId: string, style: FormStyle): Promise<ActionResult> {
   const staff = await staffOnly();
   if ('error' in staff) return staff;
