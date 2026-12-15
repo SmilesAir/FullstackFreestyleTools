@@ -5,3 +5,6 @@ Thumbs.db
 
 # node_modules/.env/.next are already covered by web/.gitignore and
 # backend/.gitignore, kept per-package deliberately.
+
+# Editor settings
+.vscode/
