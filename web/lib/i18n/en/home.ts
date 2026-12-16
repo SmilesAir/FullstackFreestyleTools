@@ -20,5 +20,8 @@ export const home = {
   noToolsMatch: 'No tools match that filter.',
   starTool: 'Star (show first)',
   unstarTool: 'Unstar',
+  accessEveryone: 'Access: everyone signed in',
+  accessAdminOnly: 'Access: admins only',
+  accessPermission: (permission: string) => `Access: ${permission} permission`,
   noLinkedPlayerWarning: '⚠ No player linked: link your player so results, rankings and Discord tags find you.',
 };

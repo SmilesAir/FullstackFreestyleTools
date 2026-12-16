@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useT } from '@/lib/i18n/client';
-import type { ToolKey } from '@/lib/tools';
+import { ADMIN_ONLY_TOOLS, ALWAYS_AVAILABLE_TOOLS, type ToolKey } from '@/lib/tools';
 import { setToolStarred } from '../actions';
 
 // Lowercase, accents stripped, so "musica" finds "Música del evento".
@@ -15,10 +15,13 @@ export function ToolGrid({
   tools,
   noLinkedPlayer,
   starred: initialStarred,
+  showAccess,
 }: {
   tools: { key: ToolKey; href: string }[];
   noLinkedPlayer: boolean;
   starred: string[];
+  // Admins see every tool, so each card says who else can open it.
+  showAccess: boolean;
 }) {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -39,6 +42,12 @@ export function ToolGrid({
     flip(key, on);
     const res = await setToolStarred(key, on).catch(() => ({ ok: false }));
     if (!res.ok) flip(key, !on);
+  }
+
+  function accessNote(key: ToolKey): string {
+    if (ALWAYS_AVAILABLE_TOOLS.some((x) => x.key === key)) return t.home.accessEveryone;
+    if (ADMIN_ONLY_TOOLS.some((x) => x.key === key)) return t.home.accessAdminOnly;
+    return t.home.accessPermission(t.tools[key].label);
   }
 
   // Every word typed must appear in the tool's name or description.
@@ -72,6 +81,7 @@ export function ToolGrid({
               <Link href={tool.href} className="block h-full rounded border border-gray-300 p-4 pr-10 hover:bg-gray-50">
                 <div className="font-medium text-blue-600">{t.tools[tool.key].label}</div>
                 <p className="mt-1 text-sm text-gray-600">{t.tools[tool.key].description}</p>
+                {showAccess && <p className="mt-2 text-xs text-gray-500">{accessNote(tool.key)}</p>}
                 {tool.href === '/profile' && noLinkedPlayer && (
                   <p className="mt-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {t.home.noLinkedPlayerWarning}

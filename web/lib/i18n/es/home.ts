@@ -22,6 +22,9 @@ export const home: Dictionary['home'] = {
   noToolsMatch: 'Ninguna herramienta coincide con ese filtro.',
   starTool: 'Destacar (mostrar primero)',
   unstarTool: 'Quitar de destacados',
+  accessEveryone: 'Acceso: cualquiera con sesión iniciada',
+  accessAdminOnly: 'Acceso: solo administradores',
+  accessPermission: (permission: string) => `Acceso: permiso ${permission}`,
   noLinkedPlayerWarning:
     '⚠ Sin jugador vinculado: vincula tu jugador para que los resultados, rankings y etiquetas de Discord te encuentren.',
 };

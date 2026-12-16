@@ -69,7 +69,7 @@ export default async function ControlPanelPage() {
           {t.home.noToolsYet}
         </p>
       ) : (
-        <ToolGrid tools={tools} noLinkedPlayer={noLinkedPlayer} starred={starred} />
+        <ToolGrid tools={tools} noLinkedPlayer={noLinkedPlayer} starred={starred} showAccess={access.isAdmin} />
       )}
     </main>
   );
