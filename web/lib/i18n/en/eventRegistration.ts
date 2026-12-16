@@ -155,6 +155,10 @@ export const eventRegistration = {
   tabForm: 'Form',
   tabEmbed: 'Embed',
   tabPayment: 'Payment',
+  tabNames: 'Registered Names',
+  namesEmpty: 'No one has registered yet.',
+  namesCopyAll: 'Copy all',
+  namesCount: (n: number) => `${n} name${n === 1 ? '' : 's'}`,
 
   // Payment tab
   paymentIntro:

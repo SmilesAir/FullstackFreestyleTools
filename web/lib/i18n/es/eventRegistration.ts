@@ -155,6 +155,10 @@ export const eventRegistration: Dictionary['eventRegistration'] = {
   tabForm: 'Formulario',
   tabEmbed: 'Insertar',
   tabPayment: 'Pago',
+  tabNames: 'Nombres inscritos',
+  namesEmpty: 'Aún no se ha inscrito nadie.',
+  namesCopyAll: 'Copiar todo',
+  namesCount: (n: number) => `${n} nombre${n === 1 ? '' : 's'}`,
 
   // Pestaña Pago
   paymentIntro:

@@ -10,10 +10,11 @@ import { RegistrationsTable } from './_components/RegistrationsTable';
 import { EmbedCode } from './_components/EmbedCode';
 import { PaymentEditor } from './_components/PaymentEditor';
 import { SheetSync } from './_components/SheetSync';
+import { NamesList } from './_components/NamesList';
 
 export const dynamic = 'force-dynamic';
 
-const TABS = ['form', 'payment', 'embed', 'registrations'] as const;
+const TABS = ['form', 'payment', 'embed', 'registrations', 'names'] as const;
 type TabId = (typeof TABS)[number];
 
 // Event Registration: pick an event, build its sign-up form from the questions on
@@ -93,6 +94,12 @@ export default async function EventRegistrationPage({ searchParams }: PageProps<
                 ) : (
                   saveFirst
                 ),
+              },
+              {
+                id: 'names',
+                label: tr.tabNames,
+                href: href('names'),
+                content: loaded.saved ? <NamesList names={registrations.map((r) => r.name)} /> : saveFirst,
               },
             ]}
           />
