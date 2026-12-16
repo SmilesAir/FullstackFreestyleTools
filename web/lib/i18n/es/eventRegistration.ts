@@ -129,7 +129,7 @@ export const eventRegistration: Dictionary['eventRegistration'] = {
   cashOnSite: 'Paga en efectivo en el evento.',
   methodNames: {
     venmo: 'Venmo',
-    revolut: 'Revolut',
+    revolut: 'Revolut - Pago en línea con tarjeta',
     bank_co: 'Transferencia bancaria (Colombia)',
     bank_iban: 'Transferencia bancaria (IBAN)',
     paypal: 'PayPal',

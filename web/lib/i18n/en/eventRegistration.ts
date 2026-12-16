@@ -129,7 +129,7 @@ export const eventRegistration = {
   cashOnSite: 'Pay in cash at the event.',
   methodNames: {
     venmo: 'Venmo',
-    revolut: 'Revolut',
+    revolut: 'Revolut - Online Card Payment',
     bank_co: 'Bank transfer (Colombia)',
     bank_iban: 'Bank transfer (IBAN)',
     paypal: 'PayPal',
