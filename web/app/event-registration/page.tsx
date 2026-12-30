@@ -10,7 +10,7 @@ import { RegistrationsTable } from './_components/RegistrationsTable';
 import { EmbedCode } from './_components/EmbedCode';
 import { PaymentEditor } from './_components/PaymentEditor';
 import { SheetSync } from './_components/SheetSync';
-import { NamesList } from './_components/NamesList';
+import { NamesList } from '@/app/_components/registration/NamesList';
 
 export const dynamic = 'force-dynamic';
 

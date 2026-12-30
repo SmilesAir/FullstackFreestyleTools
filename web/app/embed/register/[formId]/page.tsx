@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<'/embed/register/[f
 
 // The registration form as a tournament's website shows it, in an iframe (the code
 // comes from the Event Registration tool's Embed tab). ?lang=en|es sets the language,
-// since this site's language cookie isn't sent inside another site; ?tab=pay|donate|players
+// since this site's language cookie isn't sent inside another site; ?tab=pay|donate|players|names
 // opens on that tab.
 export default async function RegistrationEmbedPage({ params, searchParams }: PageProps<'/embed/register/[formId]'>) {
   const [{ formId }, { lang, tab }] = await Promise.all([params, searchParams]);

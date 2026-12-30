@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<'/register/[formId]
 
 // The registration form on this site: a link staff can share as well as the embed, and the
 // embed's "register in a new tab". Signed out, it offers sign-in (through /login, or through
-// a sign-in window when this page has been put in another site's iframe). ?tab=pay|donate|players
+// a sign-in window when this page has been put in another site's iframe). ?tab=pay|donate|players|names
 // opens on that tab (a Donate link to share).
 export default async function RegisterPage({ params, searchParams }: PageProps<'/register/[formId]'>) {
   const [{ formId }, { tab }] = await Promise.all([params, searchParams]);

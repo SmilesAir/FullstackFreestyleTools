@@ -12,7 +12,7 @@
 import { CURRENCIES, type PaymentSettings } from './registration-payment';
 
 // The player form's tabs, as ?tab= and the embed's tab message name them.
-export const FORM_TABS = ['register', 'pay', 'donate', 'players'] as const;
+export const FORM_TABS = ['register', 'pay', 'donate', 'players', 'names'] as const;
 export type FormTab = (typeof FORM_TABS)[number];
 export const isFormTab = (v: unknown): v is FormTab => FORM_TABS.includes(v as FormTab);
 
@@ -410,7 +410,10 @@ export function splitTeammates(text: string): string[] {
     .filter((s) => s.length > 1 && !PLACEHOLDERS.has(s.toLowerCase()) && /\p{L}/u.test(s));
 }
 
-// ---- Players & teams (the form's second tab)
+// ---- Who's registered (the form's Players & teams and Registered Names tabs)
+
+// names: everyone registered, whatever they entered; divisions: who's in each division.
+export type Roster = { names: string[]; divisions: RosterDivision[] };
 
 export type RosterPlayer = { id: string; name: string };
 // Looking for a partner: with their Discord user id (when known), for a message button.

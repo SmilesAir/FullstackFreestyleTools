@@ -16,6 +16,7 @@ import {
   type FormTab,
   type PublicForm,
   type Question,
+  type Roster,
   type RosterDivision,
 } from '@/lib/registration';
 import type { PlayerOption } from '@/lib/registration-queries';
@@ -24,6 +25,7 @@ import { INTL_LOCALE } from '@/lib/i18n/locales';
 import { PayView } from './PayView';
 import { PackageChoices } from './PackageChoices';
 import { DonateView } from './DonateView';
+import { NamesList } from './NamesList';
 import { PlayerSetup } from './PlayerSetup';
 import {
   choosePackage,
@@ -60,7 +62,7 @@ const inFrame = () => window.self !== window.top;
 // - preview: the staff tool's live preview, shown as if signed in; never sent
 // Tabs: Register; Pay when the form has packages or ways to pay (opened after
 // registering); Donate when it takes donations (anyone, signed in or not); Players &
-// teams with a roster (not in the preview).
+// teams and Registered Names with a roster (not in the preview).
 
 
 export function RegistrationForm({
@@ -73,7 +75,7 @@ export function RegistrationForm({
   form: PublicForm;
   initial: MyRegistrationState;
   mode: Mode;
-  roster?: RosterDivision[];
+  roster?: Roster;
   initialTab?: FormTab;
 }) {
   const t = useT();
@@ -103,7 +105,7 @@ export function RegistrationForm({
     'register',
     ...(payable ? (['pay'] as const) : []),
     ...(donatable ? (['donate'] as const) : []),
-    ...(roster ? (['players'] as const) : []),
+    ...(roster ? (['players', 'names'] as const) : []),
   ];
   // A tab the form doesn't have (?tab=donate with donations off) shows Register.
   const tab = tabs.includes(chosenTab) ? chosenTab : 'register';
@@ -194,7 +196,7 @@ export function RegistrationForm({
       if (e.source !== window.parent || !e.data || e.data.type !== TAB_MESSAGE || e.data.formId !== form.id) return;
       if (isFormTab(e.data.tab)) {
         setTab(e.data.tab);
-        if (e.data.tab === 'players') refreshRoster();
+        if (e.data.tab === 'players' || e.data.tab === 'names') refreshRoster();
       }
     };
     window.addEventListener('message', onMessage);
@@ -307,7 +309,7 @@ export function RegistrationForm({
       {form.intro && <p className="whitespace-pre-line text-sm">{form.intro}</p>}
 
       {tabs.length > 1 && (
-        <div role="tablist" className="flex gap-1 border-b border-[var(--line)] text-sm">
+        <div role="tablist" className="flex flex-wrap gap-1 border-b border-[var(--line)] text-sm">
           {tabs.map((id) => (
             <button
               key={id}
@@ -316,20 +318,30 @@ export function RegistrationForm({
               aria-selected={tab === id}
               onClick={() => {
                 setTab(id);
-                if (id === 'players') refreshRoster();
+                if (id === 'players' || id === 'names') refreshRoster();
               }}
               className={`-mb-px cursor-pointer border-b-2 px-3 py-2 ${
                 tab === id ? 'border-[var(--accent)] font-semibold' : 'border-transparent text-[var(--muted)] hover:text-inherit'
               }`}
             >
-              {id === 'register' ? tr.tabRegister : id === 'pay' ? tr.tabPay : id === 'donate' ? tr.tabDonate : tr.tabPlayers(countPlayers(roster ?? []))}
+              {id === 'register'
+                ? tr.tabRegister
+                : id === 'pay'
+                  ? tr.tabPay
+                  : id === 'donate'
+                    ? tr.tabDonate
+                    : id === 'names'
+                      ? tr.tabNames
+                      : tr.tabPlayers(countPlayers(roster?.divisions ?? []))}
             </button>
           ))}
         </div>
       )}
 
       {roster && tab === 'players' ? (
-        <RosterView roster={roster} />
+        <RosterView roster={roster.divisions} />
+      ) : roster && tab === 'names' ? (
+        <NamesList names={roster.names} />
       ) : tab === 'donate' ? (
         <DonateView form={form} defaultName={registration?.name || state.registrant?.name || ''} />
       ) : tab === 'pay' ? (

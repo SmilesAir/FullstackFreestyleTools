@@ -18,7 +18,7 @@ import {
   type Answers,
   type FormStyle,
   type Question,
-  type RosterDivision,
+  type Roster,
   type TeammateInvite,
 } from './registration';
 import { CURRENCIES, cleanPayment, methodIncomplete, type PaymentSettings } from './registration-payment';
@@ -342,11 +342,11 @@ export async function loadMyRegistration(formId: string, token: string | null): 
   return { signedIn: true, registrant, registration, invites, names: await playerNames(mentioned) };
 }
 
-// The form's Players & teams tab (open to anyone who can see the form: names only, plus
+// The form's Players & teams and Registered Names tabs (open to anyone who can see the form: names only, plus
 // the Discord id of those looking for a partner).
-export async function loadRoster(formId: string): Promise<RosterDivision[]> {
+export async function loadRoster(formId: string): Promise<Roster> {
   const form = isUuid(formId) ? await getForm(formId) : null;
-  return form ? getRoster(form) : [];
+  return form ? getRoster(form) : { names: [], divisions: [] };
 }
 
 // The teammate picker's search (signed-in players only; never themselves).

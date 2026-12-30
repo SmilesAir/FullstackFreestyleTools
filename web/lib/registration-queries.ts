@@ -9,7 +9,7 @@ import {
   divisionTeammates,
   type Answers,
   type PublicForm,
-  type RosterDivision,
+  type Roster,
   type TeammateInvite,
 } from './registration';
 import { cleanPayment, EMPTY_PAYMENT } from './registration-payment';
@@ -329,9 +329,11 @@ export async function teammateInvites(form: PublicForm, playerId: string): Promi
   return invites;
 }
 
-// The form's Players & teams tab: every division's teams and players, by name only.
-export async function getRoster(form: PublicForm): Promise<RosterDivision[]> {
-  const registrations = (await listRegistrations(form.id)).filter((r): r is Registration & { playerId: string } => !!r.playerId);
+// The form's Players & teams and Registered Names tabs: every division's teams and players,
+// and everyone registered, by name only.
+export async function getRoster(form: PublicForm): Promise<Roster> {
+  const all = await listRegistrations(form.id);
+  const registrations = all.filter((r): r is Registration & { playerId: string } => !!r.playerId);
   const names = await playerNames(registrations.flatMap((r) => Object.values(divisionTeammates(form, r.answers)).flat()));
-  return buildRoster(form, registrations, names);
+  return { names: all.map((r) => r.name), divisions: buildRoster(form, registrations, names) };
 }
