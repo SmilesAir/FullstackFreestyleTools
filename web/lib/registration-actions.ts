@@ -257,8 +257,11 @@ export async function linkSheet(formId: string, urlOrId: string): Promise<Action
   try {
     await writeSheet(formId, link);
   } catch (e) {
+    console.error('[registration-sheet] link failed', formId, e instanceof Error ? e.message : e);
     const code = e instanceof SheetError ? e.code : 'other';
-    return { error: t.sheetErrors[code](serviceAccountEmail() ?? '') };
+    const error = t.sheetErrors[code](serviceAccountEmail() ?? '');
+    // Google's own reason, when we have no words for it.
+    return { error: e instanceof SheetError && code === 'other' ? `${error} (${e.message})` : error };
   }
   await pool.query('UPDATE registration_forms SET sheet = $2 WHERE id = $1', [
     formId,
