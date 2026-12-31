@@ -75,6 +75,7 @@ export const eventRegistration: Dictionary['eventRegistration'] = {
   withdraw: 'Retirar mi inscripción',
   cantWithdrawPaid: 'Una inscripción pagada no se puede retirar aquí: contacta a los organizadores.',
   signedInAs: (who) => `Sesión iniciada como ${who}`,
+  signOutOfForm: 'Cerrar sesión en este formulario',
 
   // Pestaña Pagar
   tabPay: 'Pagar',

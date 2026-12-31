@@ -26,11 +26,14 @@ export const isUuid = (s: unknown): s is string => typeof s === 'string' && UUID
 // presses Continue (so nobody can take over a player's account by sending them such a
 // link). That records the code against the account (registration_handoffs). The embed,
 // asking every few seconds, swaps the code for a token naming the account, signed with
-// AUTH_SECRET and good for one form for a few hours, and sends it with each call instead
+// AUTH_SECRET and good for one form for 30 days, and sends it with each call instead
 // of the cookie. (A message through window.opener would be quicker, but signing in with
 // Google cuts the window off from the page that opened it.)
+//
+// The embed keeps the token in its own localStorage, so players stay signed in there, and
+// swaps it for a new one each visit (renewToken); Sign out in the embed forgets it.
 
-const TOKEN_HOURS = 6;
+const TOKEN_HOURS = 30 * 24;
 const sign = (payload: string) =>
   crypto.createHmac('sha256', process.env.AUTH_SECRET ?? '').update(`registration:${payload}`).digest('base64url');
 

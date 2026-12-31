@@ -319,6 +319,13 @@ export async function collectHandoff(formId: string, code: string): Promise<stri
   return userId ? makeRegistrationToken(formId, userId) : null;
 }
 
+// The embed, each visit: a new token for the one it kept, so it lasts from the latest visit.
+// Null when the kept one is no longer good. Goes by the token alone, never the cookie.
+export async function renewToken(formId: string, token: string): Promise<string | null> {
+  const userId = isUuid(formId) ? readRegistrationToken(token, formId) : null;
+  return userId ? makeRegistrationToken(formId, userId) : null;
+}
+
 // invites: registrations naming this player as a teammate (their divisions are ticked
 // and teammates filled in for them); names: every player those and their own
 // registration mention, for showing the teammates picked.

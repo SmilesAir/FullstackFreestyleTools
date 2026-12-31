@@ -75,6 +75,7 @@ export const eventRegistration = {
   withdraw: 'Withdraw my registration',
   cantWithdrawPaid: "A paid registration can't be withdrawn here: contact the organizers.",
   signedInAs: (who: string) => `Signed in as ${who}`,
+  signOutOfForm: 'Sign out of this form',
 
   // Pay tab
   tabPay: 'Pay',

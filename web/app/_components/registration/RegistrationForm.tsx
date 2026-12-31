@@ -32,6 +32,7 @@ import {
   collectHandoff,
   loadMyRegistration,
   loadRoster,
+  renewToken,
   searchTeammates,
   submitRegistration,
   withdrawRegistration,
@@ -134,23 +135,43 @@ export function RegistrationForm({
           () => new Promise<MyRegistrationState>((resolve, reject) => setTimeout(() => loadMyRegistration(form.id, tok).then(resolve, reject), 1000))
         );
         try {
-          if (next.signedIn) sessionStorage.setItem(tokenKey(form.id), tok);
-          else sessionStorage.removeItem(tokenKey(form.id));
+          if (next.signedIn) localStorage.setItem(tokenKey(form.id), tok);
+          else localStorage.removeItem(tokenKey(form.id));
         } catch {}
         if (!next.signedIn) return;
         setToken(tok);
         showState(next);
+        // Kept for another 30 days from now, unless signed out meanwhile.
+        renewToken(form.id, tok)
+          .then((fresh) => {
+            if (!fresh) return;
+            setToken((current) => (current === tok ? fresh : current));
+            if (localStorage.getItem(tokenKey(form.id)) === tok) localStorage.setItem(tokenKey(form.id), fresh);
+          })
+          .catch(() => {});
       });
     },
     [form.id, showState]
   );
 
-  // A token kept from earlier in this tab (the iframe's own storage).
+  // Forgets the token: signs out of this form here, not of this site.
+  const signOut = () => {
+    try {
+      localStorage.removeItem(tokenKey(form.id));
+    } catch {}
+    setToken(null);
+    setPickedPackage(null);
+    setError(null);
+    setPayError(null);
+    showState({ signedIn: false, registrant: null, registration: null, invites: [], names: {} });
+  };
+
+  // A token kept from an earlier visit (the iframe's own storage).
   useEffect(() => {
     if (!popupSignIn || initial.signedIn) return;
     let kept: string | null = null;
     try {
-      kept = sessionStorage.getItem(tokenKey(form.id));
+      kept = localStorage.getItem(tokenKey(form.id));
     } catch {}
     if (kept) acceptToken(kept);
   }, [popupSignIn, initial.signedIn, form.id, acceptToken]);
@@ -307,6 +328,15 @@ export function RegistrationForm({
         </header>
       )}
       {form.intro && <p className="whitespace-pre-line text-sm">{form.intro}</p>}
+
+      {token && state.signedIn && (
+        <p className="flex flex-wrap gap-x-2 text-xs text-[var(--muted)]">
+          {(state.registrant?.name || state.registrant?.email) && <span>{tr.signedInAs(state.registrant.name || state.registrant.email || '')}</span>}
+          <button type="button" onClick={signOut} disabled={pending} className="cursor-pointer underline disabled:opacity-60">
+            {tr.signOutOfForm}
+          </button>
+        </p>
+      )}
 
       {tabs.length > 1 && (
         <div role="tablist" className="flex flex-wrap gap-1 border-b border-[var(--line)] text-sm">
