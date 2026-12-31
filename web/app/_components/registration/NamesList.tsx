@@ -1,18 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useT } from '@/lib/i18n/client';
+import { useT } from '@/lib/i18n/client';
 
 // The Registered Names tab, in the staff tool and in the players' form (whose theme sets
-// --line, --muted and --field; the tool's greys are the fallbacks): everyone registered, one per line in alphabetical order, to copy
+// --line, --muted and --field; the tool's greys are the fallbacks): everyone registered, one per line in the order given (first registered first), to copy
 // elsewhere: the button copies them all, and a selection dragged over the table copies
 // just the names it covers.
 export function NamesList({ names }: { names: string[] }) {
   const tr = useT().eventRegistration;
-  const locale = useLocale();
   const [copied, setCopied] = useState(false);
-  const sorted = [...names].sort((a, b) => a.localeCompare(b, locale, { sensitivity: 'base' }));
-  const text = sorted.join('\n');
+  const text = names.join('\n');
 
   const copy = async () => {
     try {
@@ -47,7 +45,7 @@ export function NamesList({ names }: { names: string[] }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--line,var(--color-gray-200))]">
-            {sorted.map((name, i) => (
+            {names.map((name, i) => (
               <tr key={i}>
                 {/* Not selectable, so a dragged selection copies just the names. */}
                 <td className="px-3 py-1.5 text-right text-[var(--muted,var(--color-gray-400))] tabular-nums select-none">{i + 1}</td>
